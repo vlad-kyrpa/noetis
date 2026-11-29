@@ -1,20 +1,23 @@
+import { Badge, BadgeVariant, Inline, Size, Space } from 'myralios-ui';
 import type { ReactElement } from 'react';
 import type { TagChipsProps } from './types';
 import './TagChips.css';
 
 const TAG_PREFIX = '#';
 
-// Shows tag labels as `#label` chips; renders nothing for an empty list.
+// Shows tag labels as `#label` badges; renders nothing for an empty list.
 export function TagChips({ tags }: TagChipsProps): ReactElement | null {
   if (tags.length === 0) {
     return null;
   }
 
   return (
-    <ul className="tag-chips">
+    <Inline as="ul" className="tag-chips" gap={Space.S2}>
       {tags.map((tag) => (
-        <li className="tag-chip" key={tag}>{`${TAG_PREFIX}${tag}`}</li>
+        <li key={tag}>
+          <Badge size={Size.Sm} variant={BadgeVariant.Outline}>{`${TAG_PREFIX}${tag}`}</Badge>
+        </li>
       ))}
-    </ul>
+    </Inline>
   );
 }

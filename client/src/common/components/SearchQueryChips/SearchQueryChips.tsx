@@ -1,26 +1,39 @@
-import { X } from 'lucide-react';
+import {
+  ButtonVariant,
+  Icon,
+  IconButton,
+  IconName,
+  Inline,
+  Size,
+  Space,
+  Text,
+  TextSize,
+} from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { TagChips } from '../TagChips/TagChips';
 import type { SearchQueryChipsProps } from './types';
-import './SearchQueryChips.css';
+
+const CLEAR_SEARCH_LABEL = 'Clear search';
 
 // Shows an applied search as its text plus tag chips, with an optional ✕ to clear it.
 export function SearchQueryChips({ onClear, query }: SearchQueryChipsProps): ReactElement {
   return (
-    <div aria-label="active search" className="search-query-chips" role="group">
-      {query.text !== null && <span className="search-query-chips-text">{query.text}</span>}
+    <Inline aria-label="Active search" gap={Space.S2} role="group">
+      {query.text !== null && (
+        <Text as="span" size={TextSize.Sm}>
+          {query.text}
+        </Text>
+      )}
       <TagChips tags={query.tags} />
       {onClear !== undefined && (
-        <button
-          aria-label="clear search"
-          className="search-query-chips-clear"
+        <IconButton
+          icon={<Icon name={IconName.Close} size={Size.Sm} />}
+          label={CLEAR_SEARCH_LABEL}
           onClick={onClear}
-          title="clear search"
-          type="button"
-        >
-          <X aria-hidden="true" size="var(--icon-size-1)" />
-        </button>
+          size={Size.Sm}
+          variant={ButtonVariant.Ghost}
+        />
       )}
-    </div>
+    </Inline>
   );
 }

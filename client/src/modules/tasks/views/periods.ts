@@ -16,10 +16,10 @@ const DATE_FORMAT_TIME_ZONE = 'UTC';
 
 // How far ◀ / ▶ move and what they are called, per period kind.
 export const TIME_PERIOD_DEFINITIONS: Readonly<Record<PeriodViewKind, PeriodDefinition>> = {
-  [ViewKind.Day]: { nextLabel: 'next day', previousLabel: 'previous day', stepDays: 1 },
+  [ViewKind.Day]: { nextLabel: 'Next day', previousLabel: 'Previous day', stepDays: 1 },
   [ViewKind.Week]: {
-    nextLabel: 'next week',
-    previousLabel: 'previous week',
+    nextLabel: 'Next week',
+    previousLabel: 'Previous week',
     stepDays: DAYS_IN_WEEK,
   },
 };

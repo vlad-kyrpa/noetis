@@ -1,20 +1,9 @@
-.tasks-page {
-  display: grid;
-  gap: var(--space-4);
-  width: min(100%, var(--layout-1));
-  margin-inline: auto;
-}
-
 /* Keeps the heading clear of the add bookmark pinned to the top-right corner. */
 .tasks-page-header {
   display: flex;
   align-items: center;
   min-height: var(--bookmark-height);
   padding-inline-end: calc(var(--bookmark-width) + var(--space-4));
-}
-
-.tasks-page-header .heading {
-  margin: 0;
 }
 
 /* Tablet / PC: views on the left, the open panel on the right, each scrolling on its own. */
@@ -33,5 +22,5 @@
 
 .tasks-page-column + .tasks-page-column {
   padding-inline-start: var(--layout-split-gap);
-  border-inline-start: 1px solid var(--layout-panel-divider);
+  border-inline-start: var(--border-width) solid var(--color-border);
 }

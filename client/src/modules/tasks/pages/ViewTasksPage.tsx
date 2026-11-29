@@ -1,7 +1,6 @@
+import { Box, BoxSurface, Heading } from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
-import { Heading } from '../../../common/components/Heading/Heading';
-import { HeadingScale } from '../../../common/components/Heading/types';
 import { LayoutScale } from '../../../common/components/Layout/types';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { useRegional } from '../../../common/regional/useRegional';
@@ -22,14 +21,13 @@ import { BUILT_IN_VIEWS } from '../views/built-in-views';
 import { groupTasksByDay } from '../views/group-by-day';
 import { isPeriodSelection, resolvePeriodRange } from '../views/periods';
 import { toTaskListQuery } from '../views/task-list-query';
-import './TaskPanel.css';
 
 const PANEL_HEADING_ID = 'task-panel-title';
 const NO_SUBMISSION = 0;
-const EMPTY_VIEW_MESSAGE = 'no tasks';
-const EMPTY_SEARCH_MESSAGE = 'nothing found';
-const LOADING_TITLE = 'loading view…';
-const MISSING_VIEW_TITLE = 'view not found';
+const EMPTY_VIEW_MESSAGE = 'No tasks';
+const EMPTY_SEARCH_MESSAGE = 'Nothing found';
+const LOADING_TITLE = 'Loading view…';
+const MISSING_VIEW_TITLE = 'View not found';
 
 interface ResolveViewTitleParams {
   readonly selection: ViewSelection;
@@ -87,15 +85,14 @@ export function ViewTasksPage(): ReactElement {
   const title = isPeriodSelection(selection) ? (
     <PeriodHeader headingId={PANEL_HEADING_ID} onStep={step} selection={selection} />
   ) : (
-    <Heading id={PANEL_HEADING_ID} scale={HeadingScale.Subsection}>
-      {resolveViewTitle({ selection, views })}
-    </Heading>
+    <Heading.H3 id={PANEL_HEADING_ID}>{resolveViewTitle({ selection, views })}</Heading.H3>
   );
+  const actions = selection.kind === ViewKind.Custom ? <ViewActions /> : null;
 
   return (
-    <section aria-labelledby={PANEL_HEADING_ID} className="task-panel">
+    <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
       <PanelHeader
-        actions={selection.kind === ViewKind.Custom ? <ViewActions /> : null}
+        actions={actions}
         backTo={isSplit ? null : routes.tasks.root}
         onClearSearch={clearSearch}
         search={search}
@@ -109,6 +106,6 @@ export function ViewTasksPage(): ReactElement {
         state={taskList.state}
         tasks={taskList.tasks}
       />
-    </section>
+    </Box>
   );
 }

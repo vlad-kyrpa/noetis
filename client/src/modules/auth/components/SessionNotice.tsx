@@ -1,7 +1,5 @@
-import { MessageTone } from '../../../common/components/Message/types';
+import { Alert, Button, ButtonVariant, Tone } from 'myralios-ui';
 import type { ReactElement } from 'react';
-import { Button } from '../../../common/components/Button/Button';
-import { Message } from '../../../common/components/Message/Message';
 
 interface SessionUnavailableProps {
   onRetry: () => void;
@@ -9,23 +7,21 @@ interface SessionUnavailableProps {
 
 // Tells the user their stored session is being verified so guarded routes do not flash.
 export function SessionPending(): ReactElement {
-  return (
-    <div aria-live="polite">
-      <Message tone={MessageTone.Info}>checking session…</Message>
-    </div>
-  );
+  return <Alert tone={Tone.Info}>Checking session…</Alert>;
 }
 
 // Explains that the server could not confirm the session, without logging the user out.
 export function SessionUnavailable({ onRetry }: SessionUnavailableProps): ReactElement {
   return (
-    <div aria-live="polite">
-      <Message tone={MessageTone.Issue}>
-        Unable to reach the server. Your session is still saved.
-      </Message>
-      <Button onClick={onRetry} type="button">
-        retry
-      </Button>
-    </div>
+    <Alert
+      action={
+        <Button onClick={onRetry} variant={ButtonVariant.Secondary}>
+          Retry
+        </Button>
+      }
+      tone={Tone.Danger}
+    >
+      Unable to reach the server. Your session is still saved.
+    </Alert>
   );
 }

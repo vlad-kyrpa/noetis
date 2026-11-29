@@ -1,27 +1,30 @@
+import {
+  Alert,
+  Button,
+  ButtonVariant,
+  Field,
+  Inline,
+  Input,
+  Justify,
+  Space,
+  Stack,
+  Tone,
+} from 'myralios-ui';
 import type { FormEvent, ReactElement } from 'react';
-import { Button } from '../../../../common/components/Button/Button';
-import { ButtonVariant } from '../../../../common/components/Button/types';
-import { FieldIssue } from '../../../../common/components/FieldIssue/FieldIssue';
-import { InputField } from '../../../../common/components/InputField/InputField';
-import { Message } from '../../../../common/components/Message/Message';
-import { MessageTone } from '../../../../common/components/Message/types';
 import { TagChips } from '../../../../common/components/TagChips/TagChips';
 import { CreateTaskFormState } from '../../types';
 import type { CreateTaskFormProps } from './types';
-import './CreateTaskForm.css';
 
-const TITLE_FIELD_ID = 'create-task-title';
-const TITLE_ISSUE_ID = 'create-task-title-issue';
+const TITLE_FIELD_ID = 'create-task-title-field';
 const TAGS_FIELD_ID = 'create-task-tags';
-const TAGS_ISSUE_ID = 'create-task-tags-issue';
 const DUE_FIELD_ID = 'create-task-due';
-const DUE_ISSUE_ID = 'create-task-due-issue';
 
 // Renders the quick create task fields: title, tags (previewed as saved) and due date.
 export function CreateTaskForm({ form, onCancel }: CreateTaskFormProps): ReactElement {
   const { feedback, setDueTo, setTagsText, setTitle, state, submit, tags, values } = form;
   const isSubmitting = state === CreateTaskFormState.Submitting;
   const { dueTo: dueIssue, tags: tagsIssue, title: titleIssue } = feedback.issues;
+  const submitLabel = isSubmitting ? 'Creating…' : 'Create task';
 
   // Keeps the browser from navigating so the hook can validate and send the task.
   const submitForm = (event: FormEvent<HTMLFormElement>): void => {
@@ -30,58 +33,46 @@ export function CreateTaskForm({ form, onCancel }: CreateTaskFormProps): ReactEl
   };
 
   return (
-    <form className="create-task-form" noValidate onSubmit={submitForm}>
-      {feedback.message !== null && <Message tone={MessageTone.Issue}>{feedback.message}</Message>}
-      <div className="create-task-form-field">
-        <InputField
-          aria-describedby={titleIssue === undefined ? undefined : TITLE_ISSUE_ID}
-          aria-invalid={titleIssue !== undefined}
+    <Stack as="form" noValidate onSubmit={submitForm} p={Space.S4}>
+      {feedback.message !== null && <Alert tone={Tone.Danger}>{feedback.message}</Alert>}
+      <Field disabled={isSubmitting} error={titleIssue} id={TITLE_FIELD_ID} label="Title" required>
+        <Input
           autoFocus
-          disabled={isSubmitting}
-          id={TITLE_FIELD_ID}
-          label="title"
           onChange={(event) => setTitle(event.target.value)}
           placeholder="e.g. Review the release plan"
-          required
           value={values.title}
         />
-        <FieldIssue id={TITLE_ISSUE_ID} issue={titleIssue} />
-      </div>
-      <div className="create-task-form-field">
-        <InputField
-          aria-describedby={tagsIssue === undefined ? undefined : TAGS_ISSUE_ID}
-          aria-invalid={tagsIssue !== undefined}
+      </Field>
+      <Stack gap={Space.S2}>
+        <Field
           disabled={isSubmitting}
+          error={tagsIssue}
           id={TAGS_FIELD_ID}
-          label="tags (comma-separated)"
-          onChange={(event) => setTagsText(event.target.value)}
-          placeholder="work, urgent"
-          value={values.tagsText}
-        />
+          label="Tags (comma-separated)"
+        >
+          <Input
+            onChange={(event) => setTagsText(event.target.value)}
+            placeholder="work, urgent"
+            value={values.tagsText}
+          />
+        </Field>
         <TagChips tags={tags} />
-        <FieldIssue id={TAGS_ISSUE_ID} issue={tagsIssue} />
-      </div>
-      <div className="create-task-form-field">
-        <InputField
-          aria-describedby={dueIssue === undefined ? undefined : DUE_ISSUE_ID}
-          aria-invalid={dueIssue !== undefined}
-          disabled={isSubmitting}
-          id={DUE_FIELD_ID}
-          label="due date"
+      </Stack>
+      <Field disabled={isSubmitting} error={dueIssue} id={DUE_FIELD_ID} label="Due date">
+        <Input
           onChange={(event) => setDueTo(event.target.value)}
           type="date"
           value={values.dueTo}
         />
-        <FieldIssue id={DUE_ISSUE_ID} issue={dueIssue} />
-      </div>
-      <div className="create-task-form-actions">
-        <Button disabled={isSubmitting} onClick={onCancel} type="button">
-          cancel
+      </Field>
+      <Inline gap={Space.S3} justify={Justify.End}>
+        <Button disabled={isSubmitting} onClick={onCancel} variant={ButtonVariant.Secondary}>
+          Cancel
         </Button>
-        <Button disabled={isSubmitting} type="submit" variant={ButtonVariant.Active}>
-          {isSubmitting ? 'creating…' : 'create task'}
+        <Button disabled={isSubmitting} type="submit">
+          {submitLabel}
         </Button>
-      </div>
-    </form>
+      </Inline>
+    </Stack>
   );
 }

@@ -1,28 +1,36 @@
 import { Circle, CircleCheck, CircleDot } from 'lucide-react';
+import { Icon, Inline, Size, Space, Text, TextTone } from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { TaskStatus } from '../../types';
 import type { TaskStatusDefinition, TaskStatusMarkerProps } from './types';
-import './TaskStatusMarker.css';
 
 const TASK_STATUS_DEFINITIONS: Readonly<Record<TaskStatus, TaskStatusDefinition>> = {
-  [TaskStatus.Undone]: { icon: Circle, label: 'not started' },
-  [TaskStatus.InProgress]: { icon: CircleDot, label: 'in progress' },
-  [TaskStatus.Done]: { icon: CircleCheck, label: 'done' },
+  [TaskStatus.Undone]: { icon: Circle, label: 'Not started', tone: TextTone.Muted },
+  [TaskStatus.InProgress]: { icon: CircleDot, label: 'In progress', tone: TextTone.Warning },
+  [TaskStatus.Done]: { icon: CircleCheck, label: 'Done', tone: TextTone.Success },
 };
 
-// ○ / ◐ / ● status marker shared by list rows and the details panel; colours follow the status.
-export function TaskStatusMarker({ isLabelShown, status }: TaskStatusMarkerProps): ReactElement {
-  const { icon: StatusIcon, label } = TASK_STATUS_DEFINITIONS[status];
+// ○ / ◐ / ● status marker shared by list rows and the details panel; colours follow the status
+// unless the marker sits on an accent surface and should take that surface's text colour.
+export function TaskStatusMarker({
+  isLabelShown,
+  isToned,
+  status,
+}: TaskStatusMarkerProps): ReactElement {
+  const { icon: StatusIcon, label, tone } = TASK_STATUS_DEFINITIONS[status];
+  const markerTone = isToned ? tone : TextTone.Inherit;
+  const iconLabel = isLabelShown ? undefined : label;
 
   return (
-    <span className="task-status-marker" data-status={status}>
-      <StatusIcon
-        aria-hidden={isLabelShown}
-        aria-label={isLabelShown ? undefined : label}
-        role={isLabelShown ? undefined : 'img'}
-        size="var(--icon-size-1)"
-      />
-      {isLabelShown && <span>{label}</span>}
-    </span>
+    <Inline as="span" gap={Space.S2} wrap={false}>
+      <Icon label={iconLabel} size={Size.Sm} tone={markerTone}>
+        <StatusIcon />
+      </Icon>
+      {isLabelShown && (
+        <Text as="span" tone={markerTone}>
+          {label}
+        </Text>
+      )}
+    </Inline>
   );
 }

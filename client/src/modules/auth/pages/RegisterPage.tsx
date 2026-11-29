@@ -1,17 +1,24 @@
-import { ButtonVariant } from '../../../common/components/Button/types';
-import { MessageTone } from '../../../common/components/Message/types';
-import { HeadingScale } from '../../../common/components/Heading/types';
+import {
+  Alert,
+  Box,
+  BoxSurface,
+  Button,
+  Container,
+  ContainerSize,
+  Field,
+  Heading,
+  Input,
+  Link,
+  Space,
+  Stack,
+  Text,
+  TextTone,
+  Tone,
+} from 'myralios-ui';
 import type { FormEvent, ReactElement } from 'react';
-import { Block } from '../../../common/components/Block';
-import { Button } from '../../../common/components/Button/Button';
-import { Heading } from '../../../common/components/Heading/Heading';
-import { InputField } from '../../../common/components/InputField/InputField';
-import { Link } from '../../../common/components/Link/Link';
-import { Message } from '../../../common/components/Message/Message';
-import { Text } from '../../../common/components/Text/Text';
+import { Link as RouterLink } from 'react-router-dom';
 import { routes } from '../../../routes';
 import { RegisterFormState, useRegisterForm } from '../hooks/useRegisterForm';
-import './AuthPage.css';
 
 interface SubmitRegisterFormParams {
   event: FormEvent<HTMLFormElement>;
@@ -38,60 +45,59 @@ export function RegisterPage(): ReactElement {
     username,
   } = useRegisterForm();
   const isSubmitting = state === RegisterFormState.Loading;
+  const submitLabel = isSubmitting ? 'Registering…' : 'Register';
 
   return (
-    <section aria-labelledby="register-title" className="auth-page">
-      <Block>
-        <Heading id="register-title" scale={HeadingScale.Page}>
-          register
-        </Heading>
-        {errorMessage !== undefined && <Message tone={MessageTone.Issue}>{errorMessage}</Message>}
-        <Text>Create an account to start organizing your work.</Text>
-        <form
-          className="auth-form"
-          noValidate
-          onSubmit={(event) => submitRegisterForm({ event, submit })}
-        >
-          <InputField
-            autoComplete="username"
-            disabled={isSubmitting}
-            id="register-username"
-            label="username"
-            name="username"
-            onChange={(event) => setUsername(event.target.value)}
-            required
-            value={username}
-          />
-          <InputField
-            autoComplete="email"
-            disabled={isSubmitting}
-            id="register-email"
-            label="email"
-            name="email"
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            type="email"
-            value={email}
-          />
-          <InputField
-            autoComplete="new-password"
-            disabled={isSubmitting}
-            id="register-password"
-            label="password"
-            name="password"
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            type="password"
-            value={password}
-          />
-          <Button disabled={isSubmitting} type="submit" variant={ButtonVariant.Active}>
-            {isSubmitting ? 'registering…' : 'register'}
-          </Button>
-        </form>
-        <Text>
-          already have an account? <Link to={routes.login}>login</Link>
-        </Text>
-      </Block>
-    </section>
+    <Container aria-labelledby="register-title" as="section" py={Space.S7} size={ContainerSize.Sm}>
+      <Box bordered p={Space.S6} surface={BoxSurface.Muted}>
+        <Stack>
+          <Heading.H1 id="register-title">Register</Heading.H1>
+          {errorMessage !== undefined && <Alert tone={Tone.Danger}>{errorMessage}</Alert>}
+          <Text tone={TextTone.Muted}>Create an account to start organizing your work.</Text>
+          <Stack
+            as="form"
+            my={Space.S6}
+            noValidate
+            onSubmit={(event: FormEvent<HTMLFormElement>) => submitRegisterForm({ event, submit })}
+          >
+            <Field disabled={isSubmitting} id="register-username" label="Username" required>
+              <Input
+                autoComplete="username"
+                name="username"
+                onChange={(event) => setUsername(event.target.value)}
+                value={username}
+              />
+            </Field>
+            <Field disabled={isSubmitting} id="register-email" label="Email" required>
+              <Input
+                autoComplete="email"
+                name="email"
+                onChange={(event) => setEmail(event.target.value)}
+                type="email"
+                value={email}
+              />
+            </Field>
+            <Field disabled={isSubmitting} id="register-password" label="Password" required>
+              <Input
+                autoComplete="new-password"
+                name="password"
+                onChange={(event) => setPassword(event.target.value)}
+                type="password"
+                value={password}
+              />
+            </Field>
+            <Button disabled={isSubmitting} fullWidth type="submit">
+              {submitLabel}
+            </Button>
+          </Stack>
+          <Text tone={TextTone.Muted}>
+            Already have an account?{' '}
+            <Link as={RouterLink} to={routes.login}>
+              Log in
+            </Link>
+          </Text>
+        </Stack>
+      </Box>
+    </Container>
   );
 }

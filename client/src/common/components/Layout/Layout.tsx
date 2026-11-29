@@ -26,26 +26,26 @@ export const Layout = ({ addActionTrees, children }: LayoutProps) => {
 
   const layoutHudActions: readonly HudAction<AppArea>[] = useMemo(
     () => [
-      { id: AppArea.Home, label: 'home', icon: House, onClick: () => navigate(routes.home) },
+      { id: AppArea.Home, label: 'Home', icon: House, onClick: () => navigate(routes.home) },
       {
         id: AppArea.Tasks,
-        label: 'tasks',
+        label: 'Tasks',
         icon: ListTodo,
         onClick: () => navigate(routes.tasks.root),
       },
       {
         id: AppArea.Notes,
-        label: 'notes',
+        label: 'Notes',
         icon: NotebookPen,
         onClick: () => navigate(routes.notes.root),
       },
       {
         id: AppArea.Expenses,
-        label: 'expenses',
+        label: 'Expenses',
         icon: WalletCards,
         onClick: () => navigate(routes.expenses.root),
       },
-      { id: AppArea.Menu, label: 'menu', icon: Menu, onClick: () => navigate(routes.menu) },
+      { id: AppArea.Menu, label: 'Menu', icon: Menu, onClick: () => navigate(routes.menu) },
     ],
     [navigate],
   );

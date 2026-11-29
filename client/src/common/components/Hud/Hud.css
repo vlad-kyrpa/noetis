@@ -6,40 +6,23 @@
   position: fixed;
   inset-block-end: 0;
   inset-inline: 0;
-  z-index: var(--layer-1);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+  z-index: var(--layer-hud);
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-bg);
 }
 
+/* Stretches the library icon button over its whole navigation cell. */
 .hud-button {
-  align-items: center;
-  display: flex;
-  justify-content: center;
-  min-height: var(--control-height-3);
-  border: 0;
-  border-right: 1px solid var(--color-border);
-  border-radius: var(--radius-0);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-0);
+  width: 100%;
+  height: var(--hud-size);
+  aspect-ratio: auto;
+  border-radius: var(--radius-none);
   color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: var(--font-size-2);
 }
 
-.hud-button:last-child {
-  border-right: 0;
-}
-
-.hud-button:hover,
-.hud-button:focus-visible,
-.hud-button[data-active='true'] {
-  background: var(--color-surface-hover);
+.hud-button[aria-current='page'] {
+  background: var(--color-surface);
   color: var(--color-text);
-}
-
-.hud-button:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 
 @media (min-width: 75rem) {
@@ -48,18 +31,8 @@
     flex-direction: column;
     inset-block: 0;
     inset-inline: 0 auto;
-    width: var(--layout-2);
-    border-right: 1px solid var(--color-border);
+    width: var(--hud-size);
     border-top: 0;
-  }
-
-  .hud-button {
-    flex: 0 0 var(--layout-2);
-    min-height: var(--layout-2);
-    border-right: 0;
-  }
-
-  .hud-button:not(:last-child) {
-    border-bottom: 1px solid var(--color-border);
+    border-right: var(--border-width) solid var(--color-border);
   }
 }

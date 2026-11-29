@@ -1,8 +1,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ButtonVariant,
+  Heading,
+  Icon,
+  IconButton,
+  Inline,
+  Justify,
+  Space,
+  TextAlign,
+} from 'myralios-ui';
 import type { ReactElement } from 'react';
-import { Button } from '../../../../common/components/Button/Button';
-import { Heading } from '../../../../common/components/Heading/Heading';
-import { HeadingScale } from '../../../../common/components/Heading/types';
 import { useRegional } from '../../../../common/regional/useRegional';
 import { PeriodDirection } from '../../types';
 import { TIME_PERIOD_DEFINITIONS, formatPeriodTitle } from '../../views/periods';
@@ -16,26 +23,30 @@ export function PeriodHeader({ headingId, onStep, selection }: PeriodHeaderProps
   const title = formatPeriodTitle({ locale: settings.locale, selection });
 
   return (
-    <div className="period-header">
-      <Button
-        aria-label={previousLabel}
+    <Inline className="period-header" gap={Space.S3} justify={Justify.Between} wrap={false}>
+      <IconButton
+        icon={
+          <Icon>
+            <ChevronLeft />
+          </Icon>
+        }
+        label={previousLabel}
         onClick={() => onStep(PeriodDirection.Previous)}
-        title={previousLabel}
-        type="button"
-      >
-        <ChevronLeft aria-hidden="true" size="var(--icon-size-2)" />
-      </Button>
-      <Heading id={headingId} scale={HeadingScale.Subsection}>
+        variant={ButtonVariant.Secondary}
+      />
+      <Heading.H3 align={TextAlign.Center} id={headingId}>
         {title}
-      </Heading>
-      <Button
-        aria-label={nextLabel}
+      </Heading.H3>
+      <IconButton
+        icon={
+          <Icon>
+            <ChevronRight />
+          </Icon>
+        }
+        label={nextLabel}
         onClick={() => onStep(PeriodDirection.Next)}
-        title={nextLabel}
-        type="button"
-      >
-        <ChevronRight aria-hidden="true" size="var(--icon-size-2)" />
-      </Button>
-    </div>
+        variant={ButtonVariant.Secondary}
+      />
+    </Inline>
   );
 }

@@ -1,8 +1,7 @@
+import { Container, ContainerSize, Heading, Space, Stack } from 'myralios-ui';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { useOutlet } from 'react-router-dom';
-import { Heading } from '../../../common/components/Heading/Heading';
-import { HeadingScale } from '../../../common/components/Heading/types';
 import { LayoutScale } from '../../../common/components/Layout/types';
 import { SearchBar } from '../../../common/components/SearchBar/SearchBar';
 import { useLayout } from '../../../common/hooks/useLayout';
@@ -40,29 +39,34 @@ export function TasksPage(): ReactElement {
   const viewsList = <ViewsList customViews={views} customViewsState={state} onRetry={reload} />;
 
   return (
-    <section aria-labelledby="tasks-page-title" className="tasks-page">
-      <header className="tasks-page-header">
-        <Heading id="tasks-page-title" scale={HeadingScale.Page}>
-          tasks
-        </Heading>
-      </header>
-      <SearchBar
-        failureMessage={inputState.failureMessage}
-        id={SEARCH_INPUT_ID}
-        label="search tasks"
-        onChange={inputState.setInput}
-        onSubmit={inputState.submit}
-        placeholder={SEARCH_PLACEHOLDER}
-        value={inputState.input}
-      />
-      {hasSplitPanes ? (
-        <div className="tasks-page-split">
-          <div className="tasks-page-column">{viewsList}</div>
-          <div className="tasks-page-column">{panel ?? <NoViewSelected />}</div>
-        </div>
-      ) : (
-        (panel ?? viewsList)
-      )}
-    </section>
+    <Container
+      aria-labelledby="tasks-page-title"
+      as="section"
+      px={Space.S0}
+      size={ContainerSize.Lg}
+    >
+      <Stack>
+        <header className="tasks-page-header">
+          <Heading.H1 id="tasks-page-title">Tasks</Heading.H1>
+        </header>
+        <SearchBar
+          failureMessage={inputState.failureMessage}
+          id={SEARCH_INPUT_ID}
+          label="Search tasks"
+          onChange={inputState.setInput}
+          onSubmit={inputState.submit}
+          placeholder={SEARCH_PLACEHOLDER}
+          value={inputState.input}
+        />
+        {hasSplitPanes ? (
+          <div className="tasks-page-split">
+            <div className="tasks-page-column">{viewsList}</div>
+            <div className="tasks-page-column">{panel ?? <NoViewSelected />}</div>
+          </div>
+        ) : (
+          (panel ?? viewsList)
+        )}
+      </Stack>
+    </Container>
   );
 }

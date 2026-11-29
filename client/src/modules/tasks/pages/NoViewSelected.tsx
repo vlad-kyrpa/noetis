@@ -1,12 +1,12 @@
+import { Box, BoxSurface } from 'myralios-ui';
 import type { ReactElement } from 'react';
-import { Text } from '../../../common/components/Text/Text';
-import './TaskPanel.css';
+import { PanelPlaceholder } from './PanelPlaceholder';
 
 // Fills the right column of the split layout until a view or a search is opened.
 export function NoViewSelected(): ReactElement {
   return (
-    <section aria-label="no view selected" className="task-panel task-panel-empty">
-      <Text>pick a view on the left, or search above</Text>
-    </section>
+    <Box aria-label="No view selected" as="section" bordered surface={BoxSurface.Muted}>
+      <PanelPlaceholder>Pick a view on the left, or search above</PanelPlaceholder>
+    </Box>
   );
 }

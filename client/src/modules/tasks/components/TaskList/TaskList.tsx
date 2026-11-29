@@ -1,10 +1,19 @@
+import {
+  Alert,
+  Button,
+  ButtonVariant,
+  FontWeight,
+  Heading,
+  Space,
+  Stack,
+  Text,
+  TextSize,
+  TextTone,
+  Tone,
+} from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Button } from '../../../../common/components/Button/Button';
-import { Message } from '../../../../common/components/Message/Message';
-import { MessageTone } from '../../../../common/components/Message/types';
 import { TagChips } from '../../../../common/components/TagChips/TagChips';
-import { Text } from '../../../../common/components/Text/Text';
 import { createReturnToState } from '../../../../common/navigation/return-to';
 import { formatIsoDate } from '../../../../common/regional/format-date';
 import { useRegional } from '../../../../common/regional/useRegional';
@@ -14,7 +23,7 @@ import { TaskStatusMarker } from '../TaskStatusMarker/TaskStatusMarker';
 import type { DayGroupsProps, TaskListProps, TaskRowProps, TaskRowsProps } from './types';
 import './TaskList.css';
 
-const LOADING_MESSAGE = 'loading tasks…';
+const LOADING_MESSAGE = 'Loading tasks…';
 const FAILURE_MESSAGE = 'Could not load tasks.';
 const EMPTY_DAY_MARKER = '—';
 
@@ -25,6 +34,7 @@ function TaskRow({ isDueDateShown, task }: TaskRowProps): ReactElement {
   const { pathname, search } = useLocation();
   const dueLabel =
     task.dueTo === null ? null : formatIsoDate({ date: task.dueTo, locale: settings.locale });
+  const isDueLabelShown = isDueDateShown && dueLabel !== null;
 
   return (
     <li className="task-row" data-status={task.status}>
@@ -33,13 +43,20 @@ function TaskRow({ isDueDateShown, task }: TaskRowProps): ReactElement {
         state={createReturnToState(`${pathname}${search}`)}
         to={createTaskDetailsPath(task.id)}
       >
-        <TaskStatusMarker isLabelShown={false} status={task.status} />
-        <span className="task-row-title">{task.title}</span>
+        <TaskStatusMarker isLabelShown={false} isToned status={task.status} />
+        <Text as="span" className="task-row-title">
+          {task.title}
+        </Text>
         <TagChips tags={task.tags} />
-        {isDueDateShown && dueLabel !== null && (
-          <time className="task-row-due" dateTime={task.dueTo ?? undefined}>
+        {isDueLabelShown && (
+          <Text
+            as="time"
+            dateTime={task.dueTo ?? undefined}
+            size={TextSize.Sm}
+            tone={TextTone.Muted}
+          >
             {dueLabel}
-          </time>
+          </Text>
         )}
       </NavLink>
     </li>
@@ -63,9 +80,18 @@ function DayGroups({ dayGroups }: DayGroupsProps): ReactElement {
     <div className="task-day-groups">
       {dayGroups.map((group) => (
         <section aria-label={group.label} className="task-day-group" key={group.date}>
-          <h4 className="task-day-heading">{group.label}</h4>
+          <Heading.H4
+            className="task-day-heading"
+            size={TextSize.Sm}
+            tone={TextTone.Muted}
+            weight={FontWeight.Medium}
+          >
+            {group.label}
+          </Heading.H4>
           {group.tasks.length === 0 ? (
-            <p className="task-day-empty">{EMPTY_DAY_MARKER}</p>
+            <Text className="task-day-empty" tone={TextTone.Muted}>
+              {EMPTY_DAY_MARKER}
+            </Text>
           ) : (
             <TaskRows isDueDateShown={false} tasks={group.tasks} />
           )}
@@ -87,12 +113,18 @@ export function TaskList({
 }: TaskListProps): ReactElement {
   if (state === LoadState.Failed) {
     return (
-      <div className="task-list-status">
-        <Message tone={MessageTone.Issue}>{FAILURE_MESSAGE}</Message>
-        <Button onClick={onRetry} type="button">
-          retry
-        </Button>
-      </div>
+      <Stack p={Space.S4}>
+        <Alert
+          action={
+            <Button onClick={onRetry} variant={ButtonVariant.Secondary}>
+              Retry
+            </Button>
+          }
+          tone={Tone.Danger}
+        >
+          {FAILURE_MESSAGE}
+        </Alert>
+      </Stack>
     );
   }
 
@@ -100,17 +132,17 @@ export function TaskList({
 
   if (isLoading && tasks.length === 0) {
     return (
-      <div className="task-list-status">
-        <Message>{LOADING_MESSAGE}</Message>
-      </div>
+      <Stack p={Space.S4}>
+        <Alert tone={Tone.Info}>{LOADING_MESSAGE}</Alert>
+      </Stack>
     );
   }
 
   if (tasks.length === 0 && dayGroups === null) {
     return (
-      <div className="task-list-status">
-        <Text>{emptyMessage}</Text>
-      </div>
+      <Stack p={Space.S4}>
+        <Text tone={TextTone.Muted}>{emptyMessage}</Text>
+      </Stack>
     );
   }
 

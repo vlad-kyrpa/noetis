@@ -1,39 +1,13 @@
 .panel-header {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: var(--border-width) solid var(--color-border);
 }
 
-.panel-header-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  min-height: var(--control-height-2);
-}
-
+/* The title takes the free width between the back link and the actions slot. */
 .panel-header-title {
   display: flex;
   flex: 1;
   align-items: center;
   min-width: 0;
+  min-height: var(--control-height-md);
   overflow-wrap: anywhere;
-}
-
-.panel-header-back {
-  display: inline-grid;
-  place-items: center;
-  width: var(--control-height-2);
-  height: var(--control-height-2);
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.panel-header-back:hover {
-  background: var(--color-surface-hover);
-}
-
-.panel-header-back:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }

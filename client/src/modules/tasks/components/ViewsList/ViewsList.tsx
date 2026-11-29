@@ -1,11 +1,21 @@
+import { Circle, CircleCheck } from 'lucide-react';
+import {
+  Alert,
+  Box,
+  BoxSurface,
+  Button,
+  ButtonVariant,
+  Icon,
+  Size,
+  Space,
+  Stack,
+  Text,
+  TextSize,
+  TextTone,
+  Tone,
+} from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Button } from '../../../../common/components/Button/Button';
-import { Checkbox } from '../../../../common/components/Checkbox/Checkbox';
-import { CheckboxState } from '../../../../common/components/Checkbox/types';
-import { Message } from '../../../../common/components/Message/Message';
-import { MessageTone } from '../../../../common/components/Message/types';
-import { Text } from '../../../../common/components/Text/Text';
 import { LoadState } from '../../types';
 import { ORDERED_BUILT_IN_VIEWS } from '../../views/built-in-views';
 import { createTaskViewPath } from '../../views/view-path';
@@ -19,11 +29,11 @@ import './ViewsList.css';
 
 const TAG_PREFIX = '#';
 const NO_TAGS: readonly string[] = [];
-const LOADING_MESSAGE = 'loading views…';
+const LOADING_MESSAGE = 'Loading views…';
 const FAILURE_MESSAGE = 'Could not load your views.';
-const EMPTY_MESSAGE = 'no views yet — use + to create one';
+const EMPTY_MESSAGE = 'No views yet — use + to create one';
 
-// One view row; NavLink exposes the open view via `aria-current` and the checkbox mirrors it visually.
+// One view row; NavLink exposes the open view via `aria-current` and the marker mirrors it visually.
 function ViewsListItem({ label, tags, viewId }: ViewsListItemProps): ReactElement {
   return (
     <li>
@@ -36,18 +46,22 @@ function ViewsListItem({ label, tags, viewId }: ViewsListItemProps): ReactElemen
 
 // Selection marker, title, and tags of a view row, rendered once the active state is known.
 function ViewsListItemContent({ isActive, label, tags }: ViewsListItemContentProps): ReactElement {
+  const SelectionIcon = isActive ? CircleCheck : Circle;
+  const selectionTone = isActive ? TextTone.Primary : TextTone.Muted;
+  const tagsLabel = tags.map((tag) => `${TAG_PREFIX}${tag}`).join(' ');
+
   return (
     <>
-      <Checkbox state={isActive ? CheckboxState.Checked : CheckboxState.Unchecked} />
-      <span className="views-list-title">{label}</span>
+      <Icon size={Size.Sm} tone={selectionTone}>
+        <SelectionIcon />
+      </Icon>
+      <Text as="span" className="views-list-title">
+        {label}
+      </Text>
       {tags.length > 0 && (
-        <span className="views-list-tags">
-          {tags.map((tag) => (
-            <span className="views-list-tag" key={tag}>
-              {`${TAG_PREFIX}${tag}`}
-            </span>
-          ))}
-        </span>
+        <Text as="span" size={TextSize.Sm} tone={TextTone.Muted}>
+          {tagsLabel}
+        </Text>
       )}
     </>
   );
@@ -57,12 +71,18 @@ function ViewsListItemContent({ isActive, label, tags }: ViewsListItemContentPro
 function CustomViewsSection({ onRetry, state, views }: CustomViewsSectionProps): ReactElement {
   if (state === LoadState.Failed) {
     return (
-      <div className="views-list-status">
-        <Message tone={MessageTone.Issue}>{FAILURE_MESSAGE}</Message>
-        <Button onClick={onRetry} type="button">
-          retry
-        </Button>
-      </div>
+      <Stack className="views-list-status" p={Space.S4}>
+        <Alert
+          action={
+            <Button onClick={onRetry} variant={ButtonVariant.Secondary}>
+              Retry
+            </Button>
+          }
+          tone={Tone.Danger}
+        >
+          {FAILURE_MESSAGE}
+        </Alert>
+      </Stack>
     );
   }
 
@@ -70,17 +90,17 @@ function CustomViewsSection({ onRetry, state, views }: CustomViewsSectionProps):
 
   if (isFirstLoad) {
     return (
-      <div className="views-list-status">
-        <Message>{LOADING_MESSAGE}</Message>
-      </div>
+      <Stack className="views-list-status" p={Space.S4}>
+        <Alert tone={Tone.Info}>{LOADING_MESSAGE}</Alert>
+      </Stack>
     );
   }
 
   if (views.length === 0) {
     return (
-      <div className="views-list-status">
-        <Text>{EMPTY_MESSAGE}</Text>
-      </div>
+      <Stack className="views-list-status" p={Space.S4}>
+        <Text tone={TextTone.Muted}>{EMPTY_MESSAGE}</Text>
+      </Stack>
     );
   }
 
@@ -100,13 +120,13 @@ export function ViewsList({
   onRetry,
 }: ViewsListProps): ReactElement {
   return (
-    <nav aria-label="task views" className="views-list">
+    <Box aria-label="Task views" as="nav" bordered surface={BoxSurface.Muted}>
       <ul className="views-list-group">
         {ORDERED_BUILT_IN_VIEWS.map((view) => (
           <ViewsListItem key={view.id} label={view.label} tags={NO_TAGS} viewId={view.id} />
         ))}
       </ul>
       <CustomViewsSection onRetry={onRetry} state={customViewsState} views={customViews} />
-    </nav>
+    </Box>
   );
 }

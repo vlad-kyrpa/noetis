@@ -1,4 +1,14 @@
 import { Ellipsis } from 'lucide-react';
+import {
+  Button,
+  ButtonVariant,
+  Icon,
+  IconButton,
+  Size,
+  Text,
+  TextSize,
+  TextTone,
+} from 'myralios-ui';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { FIRST_MENU_ITEM, MENU_KEY_TO_FOCUS_TARGET, focusMenuItem } from './menu-focus';
@@ -10,7 +20,7 @@ const TAB_KEY = 'Tab';
 
 // One menu entry. Disabled entries stay focusable and announce themselves, but do nothing.
 function ContextMenuItem({ action, onClose }: ContextMenuItemProps): ReactElement {
-  const Icon = action.icon;
+  const ActionIcon = action.icon;
   const isActionable = !action.disabled && action.onSelect !== undefined;
 
   // Runs the action and closes the menu; a disabled or unwired action is ignored.
@@ -25,18 +35,29 @@ function ContextMenuItem({ action, onClose }: ContextMenuItemProps): ReactElemen
 
   return (
     <li role="none">
-      <button
+      <Button
         aria-disabled={!isActionable}
         className="context-menu-item"
+        fullWidth
+        leading={
+          <Icon size={Size.Sm}>
+            <ActionIcon />
+          </Icon>
+        }
         onClick={selectAction}
         role="menuitem"
         tabIndex={-1}
-        type="button"
+        trailing={
+          action.hint === undefined ? undefined : (
+            <Text as="span" size={TextSize.Xs} tone={TextTone.Muted}>
+              {action.hint}
+            </Text>
+          )
+        }
+        variant={ButtonVariant.Ghost}
       >
-        <Icon aria-hidden="true" size="var(--icon-size-1)" />
         <span className="context-menu-item-label">{action.label}</span>
-        {action.hint !== undefined && <span className="context-menu-item-hint">{action.hint}</span>}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -101,19 +122,20 @@ export function ContextMenuButton({ actions, label }: ContextMenuButtonProps): R
 
   return (
     <div className="context-menu" ref={containerRef}>
-      <button
+      <IconButton
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={label}
-        className="context-menu-trigger"
+        icon={
+          <Icon>
+            <Ellipsis />
+          </Icon>
+        }
+        label={label}
         onClick={() => setIsOpen((wasOpen) => !wasOpen)}
         ref={triggerRef}
-        title={label}
-        type="button"
-      >
-        <Ellipsis aria-hidden="true" size="var(--icon-size-2)" />
-      </button>
+        variant={ButtonVariant.Secondary}
+      />
       {isOpen && (
         <ul
           aria-label={label}

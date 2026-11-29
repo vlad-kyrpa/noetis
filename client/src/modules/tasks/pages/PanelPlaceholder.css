@@ -1,0 +1,4 @@
+/* Keeps an empty panel from collapsing to a single line. */
+.panel-placeholder {
+  min-height: var(--panel-placeholder-height);
+}

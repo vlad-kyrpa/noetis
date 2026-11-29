@@ -1,17 +1,24 @@
-import { ButtonVariant } from '../../../common/components/Button/types';
-import { MessageTone } from '../../../common/components/Message/types';
-import { HeadingScale } from '../../../common/components/Heading/types';
+import {
+  Alert,
+  Box,
+  BoxSurface,
+  Button,
+  Container,
+  ContainerSize,
+  Field,
+  Heading,
+  Input,
+  Link,
+  Space,
+  Stack,
+  Text,
+  TextTone,
+  Tone,
+} from 'myralios-ui';
 import type { FormEvent, ReactElement } from 'react';
-import { Block } from '../../../common/components/Block';
-import { Button } from '../../../common/components/Button/Button';
-import { Heading } from '../../../common/components/Heading/Heading';
-import { InputField } from '../../../common/components/InputField/InputField';
-import { Link } from '../../../common/components/Link/Link';
-import { Message } from '../../../common/components/Message/Message';
-import { Text } from '../../../common/components/Text/Text';
+import { Link as RouterLink } from 'react-router-dom';
 import { routes } from '../../../routes';
 import { LoginFormState, useLoginForm } from '../hooks/useLoginForm';
-import './AuthPage.css';
 
 interface SubmitLoginFormParams {
   event: FormEvent<HTMLFormElement>;
@@ -29,49 +36,50 @@ export function LoginPage(): ReactElement {
   const { errorMessage, identifier, password, setIdentifier, setPassword, state, submit } =
     useLoginForm();
   const isSubmitting = state === LoginFormState.Loading;
+  const submitLabel = isSubmitting ? 'Logging in…' : 'Log in';
 
   return (
-    <section aria-labelledby="login-title" className="auth-page">
-      <Block>
-        <Heading id="login-title" scale={HeadingScale.Page}>
-          login
-        </Heading>
-        {errorMessage !== undefined && <Message tone={MessageTone.Issue}>{errorMessage}</Message>}
-        <Text>Welcome back.</Text>
-        <form
-          className="auth-form"
-          noValidate
-          onSubmit={(event) => submitLoginForm({ event, submit })}
-        >
-          <InputField
-            autoComplete="username"
-            disabled={isSubmitting}
-            id="login-identifier"
-            label="email or username"
-            name="identifier"
-            onChange={(event) => setIdentifier(event.target.value)}
-            required
-            value={identifier}
-          />
-          <InputField
-            autoComplete="current-password"
-            disabled={isSubmitting}
-            id="login-password"
-            label="password"
-            name="password"
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            type="password"
-            value={password}
-          />
-          <Button disabled={isSubmitting} type="submit" variant={ButtonVariant.Active}>
-            {isSubmitting ? 'logging in…' : 'login'}
-          </Button>
-        </form>
-        <Text>
-          need an account? <Link to={routes.register}>register</Link>
-        </Text>
-      </Block>
-    </section>
+    <Container aria-labelledby="login-title" as="section" py={Space.S7} size={ContainerSize.Sm}>
+      <Box bordered p={Space.S6} surface={BoxSurface.Muted}>
+        <Stack>
+          <Heading.H1 id="login-title">Log in</Heading.H1>
+          {errorMessage !== undefined && <Alert tone={Tone.Danger}>{errorMessage}</Alert>}
+          <Text tone={TextTone.Muted}>Welcome back.</Text>
+          <Stack
+            as="form"
+            my={Space.S6}
+            noValidate
+            onSubmit={(event: FormEvent<HTMLFormElement>) => submitLoginForm({ event, submit })}
+          >
+            <Field disabled={isSubmitting} id="login-identifier" label="Email or username" required>
+              <Input
+                autoComplete="username"
+                name="identifier"
+                onChange={(event) => setIdentifier(event.target.value)}
+                value={identifier}
+              />
+            </Field>
+            <Field disabled={isSubmitting} id="login-password" label="Password" required>
+              <Input
+                autoComplete="current-password"
+                name="password"
+                onChange={(event) => setPassword(event.target.value)}
+                type="password"
+                value={password}
+              />
+            </Field>
+            <Button disabled={isSubmitting} fullWidth type="submit">
+              {submitLabel}
+            </Button>
+          </Stack>
+          <Text tone={TextTone.Muted}>
+            Need an account?{' '}
+            <Link as={RouterLink} to={routes.register}>
+              Register
+            </Link>
+          </Text>
+        </Stack>
+      </Box>
+    </Container>
   );
 }

@@ -1,6 +1,17 @@
-import { Search } from 'lucide-react';
+import {
+  Button,
+  ButtonVariant,
+  Icon,
+  IconName,
+  Inline,
+  Input,
+  Space,
+  Stack,
+  Text,
+  TextSize,
+  TextTone,
+} from 'myralios-ui';
 import type { FormEvent, ReactElement } from 'react';
-import { Button } from '../Button/Button';
 import type { SearchBarProps } from './types';
 import './SearchBar.css';
 
@@ -25,33 +36,31 @@ export function SearchBar({
   };
 
   return (
-    <form className="search-bar" noValidate onSubmit={submitSearch} role="search">
-      <div className="search-bar-row">
-        <label className="visually-hidden" htmlFor={id}>
-          {label}
-        </label>
-        <input
+    <Stack as="form" gap={Space.S2} noValidate onSubmit={submitSearch} role="search">
+      <Inline gap={Space.S2} wrap={false}>
+        <Input
           aria-describedby={hasFailure ? failureId : undefined}
-          aria-invalid={hasFailure}
+          aria-label={label}
           autoComplete="off"
           className="search-bar-input"
           enterKeyHint="search"
           id={id}
+          invalid={hasFailure}
+          leading={<Icon name={IconName.Search} />}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           type="search"
           value={value}
         />
-        <Button type="submit">
-          <Search aria-hidden="true" size="var(--icon-size-1)" />
-          <span className="search-bar-button-label">search</span>
+        <Button type="submit" variant={ButtonVariant.Secondary}>
+          Search
         </Button>
-      </div>
+      </Inline>
       {hasFailure && (
-        <p className="search-bar-failure" id={failureId}>
+        <Text id={failureId} size={TextSize.Sm} tone={TextTone.Danger}>
           {failureMessage}
-        </p>
+        </Text>
       )}
-    </form>
+    </Stack>
   );
 }

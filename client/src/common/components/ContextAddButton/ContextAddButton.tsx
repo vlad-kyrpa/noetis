@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Icon, IconButton, IconName } from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createReturnToState } from '../../navigation/return-to';
@@ -29,14 +29,11 @@ export function ContextAddButton({ action }: ContextAddButtonProps): ReactElemen
   };
 
   return (
-    <button
-      aria-label={label}
+    <IconButton
       className="context-add-button"
+      icon={<Icon name={IconName.Plus} />}
+      label={label}
       onClick={runAddAction}
-      title={label}
-      type="button"
-    >
-      <Plus aria-hidden="true" size="var(--icon-size-2)" />
-    </button>
+    />
   );
 }

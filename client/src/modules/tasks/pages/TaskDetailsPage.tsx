@@ -1,10 +1,16 @@
+import {
+  Alert,
+  Box,
+  BoxSurface,
+  Button,
+  ButtonVariant,
+  Heading,
+  Space,
+  Stack,
+  Tone,
+} from 'myralios-ui';
 import type { ReactElement } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { Button } from '../../../common/components/Button/Button';
-import { Heading } from '../../../common/components/Heading/Heading';
-import { HeadingScale } from '../../../common/components/Heading/types';
-import { Message } from '../../../common/components/Message/Message';
-import { MessageTone } from '../../../common/components/Message/types';
 import { readReturnTo } from '../../../common/navigation/return-to';
 import { routes } from '../../../routes';
 import { PanelHeader } from '../components/PanelHeader/PanelHeader';
@@ -12,15 +18,15 @@ import { TaskEditor } from '../components/TaskEditor/TaskEditor';
 import { useTask } from '../hooks/useTask';
 import { LoadState } from '../types';
 import type { TaskDetailsState } from '../types';
-import './TaskPanel.css';
+import { PanelPlaceholder } from './PanelPlaceholder';
 
 const PANEL_HEADING_ID = 'task-details-title';
-const PANEL_LABEL = 'task details';
+const PANEL_LABEL = 'Task details';
 // Only mounted under `:taskId`, so a missing param means the route table is broken.
 const MISSING_TASK_ID = '';
-const LOADING_TITLE = 'loading task…';
-const MISSING_TITLE = 'task not found';
-const FAILED_TITLE = 'task';
+const LOADING_TITLE = 'Loading task…';
+const MISSING_TITLE = 'Task not found';
+const FAILED_TITLE = 'Task';
 const FAILURE_MESSAGE = 'Could not load the task.';
 const MISSING_MESSAGE = 'This task does not exist or was deleted.';
 
@@ -44,31 +50,29 @@ function TaskDetailsStatus({ backTo, ...taskDetails }: TaskDetailsStatusProps): 
   const hasFailed = !isMissing && state === LoadState.Failed;
 
   return (
-    <section aria-labelledby={PANEL_HEADING_ID} className="task-panel">
+    <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
       <PanelHeader
         actions={null}
         backTo={backTo}
         search={null}
-        title={
-          <Heading id={PANEL_HEADING_ID} scale={HeadingScale.Subsection}>
-            {resolveStatusTitle(taskDetails)}
-          </Heading>
-        }
+        title={<Heading.H3 id={PANEL_HEADING_ID}>{resolveStatusTitle(taskDetails)}</Heading.H3>}
       />
-      {isMissing && (
-        <div className="task-panel-empty">
-          <Message>{MISSING_MESSAGE}</Message>
-        </div>
-      )}
+      {isMissing && <PanelPlaceholder>{MISSING_MESSAGE}</PanelPlaceholder>}
       {hasFailed && (
-        <div className="task-panel-empty">
-          <Message tone={MessageTone.Issue}>{FAILURE_MESSAGE}</Message>
-          <Button onClick={reload} type="button">
-            retry
-          </Button>
-        </div>
+        <Stack p={Space.S4}>
+          <Alert
+            action={
+              <Button onClick={reload} variant={ButtonVariant.Secondary}>
+                Retry
+              </Button>
+            }
+            tone={Tone.Danger}
+          >
+            {FAILURE_MESSAGE}
+          </Alert>
+        </Stack>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -86,13 +90,13 @@ export function TaskDetailsPage(): ReactElement {
   }
 
   return (
-    <section aria-label={PANEL_LABEL} className="task-panel">
+    <Box aria-label={PANEL_LABEL} as="section" bordered surface={BoxSurface.Muted}>
       <TaskEditor
         backTo={backTo}
         key={`${taskDetails.task.id}:${taskDetails.task.updatedAt}`}
         onSaved={taskDetails.replaceTask}
         task={taskDetails.task}
       />
-    </section>
+    </Box>
   );
 }

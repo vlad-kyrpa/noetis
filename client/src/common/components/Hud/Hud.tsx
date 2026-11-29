@@ -1,3 +1,5 @@
+import { ButtonVariant, Icon, IconButton } from 'myralios-ui';
+import type { ReactElement } from 'react';
 import type { HudAction } from '../Layout/types';
 import './Hud.css';
 
@@ -6,8 +8,16 @@ interface HudProps<TActionId extends string> {
   activeAction?: TActionId;
 }
 
+interface HudButtonProps<TActionId extends string> {
+  action: HudAction<TActionId>;
+  activeAction?: TActionId;
+}
+
 // Renders supplied primary navigation actions for the application shell.
-export const Hud = <TActionId extends string>({ actions, activeAction }: HudProps<TActionId>) => (
+export const Hud = <TActionId extends string>({
+  actions,
+  activeAction,
+}: HudProps<TActionId>): ReactElement => (
   <nav aria-label="Primary navigation" className="hud">
     {actions.map((action) => (
       <HudButton action={action} activeAction={activeAction} key={action.id} />
@@ -15,28 +25,26 @@ export const Hud = <TActionId extends string>({ actions, activeAction }: HudProp
   </nav>
 );
 
-interface HudButtonProps<TActionId extends string> {
-  action: HudAction<TActionId>;
-  activeAction?: TActionId;
-}
-
-// Renders an icon-only navigation control while preserving a readable name for assistive technology.
+// Renders an icon-only navigation control; the library button keeps the readable name and tooltip.
 const HudButton = <TActionId extends string>({
   action,
   activeAction,
-}: HudButtonProps<TActionId>) => {
-  const Icon = action.icon;
+}: HudButtonProps<TActionId>): ReactElement => {
+  const ActionIcon = action.icon;
+  const isActive = activeAction === action.id;
 
   return (
-    <button
-      aria-current={activeAction === action.id ? 'page' : undefined}
-      aria-label={action.label}
+    <IconButton
+      aria-current={isActive ? 'page' : undefined}
       className="hud-button"
-      data-active={activeAction === action.id}
+      icon={
+        <Icon>
+          <ActionIcon />
+        </Icon>
+      }
+      label={action.label}
       onClick={action.onClick}
-      type="button"
-    >
-      <Icon aria-hidden="true" size="var(--icon-size-2)" />
-    </button>
+      variant={ButtonVariant.Ghost}
+    />
   );
 };
