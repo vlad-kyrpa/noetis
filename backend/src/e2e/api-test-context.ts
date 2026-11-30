@@ -34,6 +34,8 @@ import { createToken } from '../modules/auth/services/token-utils';
 
 /** Defines the portable portion of an HTTP response used by API integration tests. */
 export interface ApiTestResponse {
+  // Only `get` is needed, which keeps this compatible with Miniflare's own `Headers` type.
+  readonly headers: { readonly get: (name: string) => string | null };
   readonly status: number;
   json: () => Promise<unknown>;
 }

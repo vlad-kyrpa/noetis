@@ -7,6 +7,7 @@ import {
 import { type EmptyObject, type RouteHandlerDependencies } from '../../common/types';
 import { failure, success } from '../../common/utils/result';
 import { userServiceFactory } from '../services/user-service';
+import { isOwnAccount } from './own-account';
 import type { UpdateUserInput } from '../types';
 import { userInputSchema } from './user-input';
 import { z } from 'zod';
@@ -41,9 +42,15 @@ export const validateUpdateUser = validationMiddlewareFactory(updateUserSchema);
 /** Creates the handler that replaces one already-validated user record. */
 export const updateUserHandler = (dependencies: RouteHandlerDependencies) =>
   validatedHandler(async (context: UpdateUserRequestContext): Promise<Response> => {
-    const database = dependencies.databaseFactory((context.env as { readonly DB: D1Database }).DB);
+    const targetUserId = context.validatedReq.params.id;
+    const principalUserId = context.get('authPrincipal').userId;
+    if (!isOwnAccount({ principalUserId, targetUserId })) {
+      return context.json(failure('User not found'), 404);
+    }
+
+    const database = dependencies.databaseFactory(context.env.DB);
     const user = await userServiceFactory(database).update({
-      id: context.validatedReq.params.id,
+      id: targetUserId,
       input: context.validatedReq.body,
     });
     return user === 'not-found'

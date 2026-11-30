@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit real values.
+# Production: wrangler secret put AUTH_TOKEN_SECRET (a long random string, e.g. openssl rand -base64 48).
+AUTH_TOKEN_SECRET=replace-with-a-long-random-secret
+ALLOW_REGISTRATIONS=true

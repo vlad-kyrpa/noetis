@@ -11,6 +11,21 @@ const ACCESS_TOKEN_LIFETIME_MS = 15 * 60 * 1000;
 /** Limits refresh sessions to a bounded period even when they are not explicitly revoked. */
 const REFRESH_TOKEN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
+const HEX_RADIX = 16;
+const HEX_BYTE_WIDTH = 2;
+
+/**
+ * Hashes a refresh token for storage. Tokens are long random-signed strings, so a fast hash is
+ * enough: there is nothing to brute-force, only a stored value to keep from being replayable.
+ */
+const hashRefreshToken = async (refreshToken: string): Promise<string> => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(refreshToken));
+
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(HEX_RADIX).padStart(HEX_BYTE_WIDTH, '0'))
+    .join('');
+};
+
 /** Issues and persists a token pair for one authenticated user session. */
 const createSession = async (params: {
   readonly database: Database;
@@ -34,7 +49,8 @@ const createSession = async (params: {
   await params.database.insert(userRefreshTokens).values({
     sessionId,
     userId: params.userId,
-    refreshToken,
+    // Only the hash is stored, so a leaked database row cannot be replayed as a session.
+    refreshToken: await hashRefreshToken(refreshToken),
     createdAt: now,
     expiresAt: new Date(now.getTime() + REFRESH_TOKEN_LIFETIME_MS),
   });
@@ -76,9 +92,10 @@ export const authServiceFactory = (params: {
       .from(userRefreshTokens)
       .where(eq(userRefreshTokens.sessionId, principal.sessionId))
       .get();
+    const suppliedTokenHash = await hashRefreshToken(input.refreshToken);
     const validSession =
       session !== undefined &&
-      session.refreshToken === input.refreshToken &&
+      session.refreshToken === suppliedTokenHash &&
       session.expiresAt > new Date();
     if (!validSession) {
       return null;

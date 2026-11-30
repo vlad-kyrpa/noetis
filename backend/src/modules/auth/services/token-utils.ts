@@ -63,6 +63,38 @@ const signature = async (params: {
     ),
   );
 
+/** Turns a URL-safe base64 signature back into bytes, or `null` when it is not valid base64. */
+const decodeSignatureBytes = (value: string): Uint8Array<ArrayBuffer> | null => {
+  try {
+    return Uint8Array.from(decode(value), (character) => character.charCodeAt(0));
+  } catch {
+    // `atob` throws on malformed input; a malformed signature is simply not a valid one.
+    return null;
+  }
+};
+
+/**
+ * Checks a supplied signature with Web Crypto, which compares in constant time, so response
+ * timing never reveals how much of a forged signature matched.
+ */
+const verifySignature = async (params: {
+  readonly secret: string;
+  readonly signature: string;
+  readonly value: string;
+}): Promise<boolean> => {
+  const signatureBytes = decodeSignatureBytes(params.signature);
+  if (signatureBytes === null) {
+    return false;
+  }
+
+  return crypto.subtle.verify(
+    'HMAC',
+    await signingKey(params.secret),
+    signatureBytes,
+    new TextEncoder().encode(params.value),
+  );
+};
+
 /** Creates a compact signed token for one session principal. */
 export const createToken = async (params: CreateTokenParams): Promise<string> => {
   const payload: TokenPayload = {
@@ -86,8 +118,12 @@ export const verifyToken = async (params: {
     return null;
   }
 
-  const expectedSignature = await signature({ value: body, secret: params.secret });
-  if (expectedSignature !== suppliedSignature) {
+  const isSignatureValid = await verifySignature({
+    secret: params.secret,
+    signature: suppliedSignature,
+    value: body,
+  });
+  if (!isSignatureValid) {
     return null;
   }
 

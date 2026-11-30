@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { after, before, test } from 'node:test';
-import { users } from '../../database/schema';
+import { userRefreshTokens, users } from '../../database/schema';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '../../modules/auth/services/password-utils';
 import { createApiTestContext, type ApiTestContext } from '../api-test-context';
@@ -151,6 +151,40 @@ test('auth session lifecycle', async () => {
     assert.equal(refreshResponse.status, 200);
     assert.equal(logoutResponse.status, 200);
     assert.equal(revokedResponse.status, 401);
+  } finally {
+    await context.reset();
+  }
+});
+
+/** Guards the refresh-token storage: rotated tokens die, and the database never holds one raw. */
+test('refresh tokens are single-use and stored only as hashes', async () => {
+  const context = getContext();
+  try {
+    await seedAuthUser(context);
+    const loginResponse = await context.fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ identifier: 'alex', password }),
+    });
+    const loginPayload = (await loginResponse.json()) as {
+      readonly value: { readonly refreshToken: string };
+    };
+    const storedSessions = await context.database.select().from(userRefreshTokens);
+    const firstRefresh = await context.fetch('/api/auth/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: loginPayload.value.refreshToken }),
+    });
+    const replayedRefresh = await context.fetch('/api/auth/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: loginPayload.value.refreshToken }),
+    });
+
+    assert.equal(storedSessions.length, 1);
+    assert.notEqual(storedSessions[0]?.refreshToken, loginPayload.value.refreshToken);
+    assert.equal(firstRefresh.status, 200);
+    assert.equal(replayedRefresh.status, 401);
   } finally {
     await context.reset();
   }
