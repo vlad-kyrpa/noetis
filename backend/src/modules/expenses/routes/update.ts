@@ -5,7 +5,7 @@ import {
   validationMiddlewareFactory,
 } from '../../common/middleware/validationMiddleware';
 import { type EmptyObject, RouteHandlerDependencies } from '../../common/types';
-import { failure, success } from '../../common/utils/result';
+import { HTTP_NOT_FOUND } from '../../common/http-status';
 import { expenseServiceFactory } from '../services/expense-service';
 import type { ExpenseInput } from '../types';
 import { createExpenseSchema } from './create';
@@ -40,17 +40,17 @@ export const updateExpenseSchema: EndpointValidationSchema<
 export const validateUpdateExpense = validationMiddlewareFactory(updateExpenseSchema);
 
 /** Creates the handler that replaces one already-validated expense record. */
-export const updateExpenseHandler = (dependencies: RouteHandlerDependencies) =>
+export const updateExpenseHandler = (
+  dependencies: RouteHandlerDependencies,
+): ReturnType<typeof validatedHandler> =>
   validatedHandler(async (context: UpdateExpenseRequestContext): Promise<Response> => {
-    const database = dependencies.databaseFactory((context.env as { readonly DB: D1Database }).DB);
-    const record = await expenseServiceFactory({
+    const database = dependencies.databaseFactory(context.env.DB);
+    const result = await expenseServiceFactory({
       database,
       userId: context.get('authPrincipal').userId,
     }).update({
       id: context.validatedReq.params.id,
       input: context.validatedReq.body,
     });
-    return record === null
-      ? context.json(failure('Expense not found'), 404)
-      : context.json(success(record));
+    return result.ok ? context.json(result) : context.json(result, HTTP_NOT_FOUND);
   });

@@ -1,4 +1,5 @@
 import {
+  expenseTags,
   expenses,
   noteTags,
   noteTasks,
@@ -52,6 +53,7 @@ export interface ApiFixture {
   readonly taskLinks: (typeof taskLinks.$inferInsert)[];
   readonly taskNotes: (typeof taskNotes.$inferInsert)[];
   readonly taskTags: (typeof taskTags.$inferInsert)[];
+  readonly expenseTags: (typeof expenseTags.$inferInsert)[];
 }
 
 /** Allows a test to override only the fixture collections relevant to its scenario. */
@@ -93,7 +95,6 @@ export const createApiFixture = (overrides: ApiFixtureOverrides = {}): ApiFixtur
         id: 'expense-hosting',
         userId: 'e2e-test-user',
         amount: -2500,
-        tagId: 'tag-work',
         description: 'Hosting subscription',
         createdAt,
         updatedAt,
@@ -106,6 +107,9 @@ export const createApiFixture = (overrides: ApiFixtureOverrides = {}): ApiFixtur
     taskLinks: [],
     taskNotes: [{ taskId: 'task-ship', noteId: 'note-plan' }],
     taskTags: [{ taskId: 'task-ship', tagId: 'tag-work' }],
+    // Links only the default record; tests that replace `expenses` start without links.
+    expenseTags:
+      overrides.expenses === undefined ? [{ expenseId: 'expense-hosting', tagId: 'tag-work' }] : [],
     ...overrides,
   };
 };
@@ -173,6 +177,9 @@ export const seedApiFixture = async (params: {
     fixture.taskTags.length === 0
       ? Promise.resolve()
       : database.insert(taskTags).values(fixture.taskTags),
+    fixture.expenseTags.length === 0
+      ? Promise.resolve()
+      : database.insert(expenseTags).values(fixture.expenseTags),
     fixture.viewTags.length === 0
       ? Promise.resolve()
       : database.insert(viewTags).values(fixture.viewTags),

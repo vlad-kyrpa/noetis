@@ -30,6 +30,10 @@
   --panel-placeholder-height: 12rem;
   --task-description-min-height: 50dvh;
   --task-editor-meta-min-width: 14rem;
+  --note-body-min-height: 50dvh;
+  --expense-total-min-width: 8rem;
+  --home-tile-size: 10rem;
+  --home-tile-gap: var(--space-4);
 }
 
 /* Lets the app shell fill the viewport. */

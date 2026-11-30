@@ -1,0 +1,12 @@
+.expense-totals {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.expense-totals[aria-busy='true'] {
+  opacity: var(--opacity-busy);
+}
+
+/* Figures line up in columns, so totals of different views compare at a glance. */
+.expense-total-value {
+  font-variant-numeric: tabular-nums;
+}

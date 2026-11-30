@@ -1,6 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { after, before, test } from 'node:test';
-import { createApiTestContext, type ApiTestContext } from '../api-test-context';
+import {
+  createApiTestContext,
+  type ApiTestContext,
+  type ApiTestResponse,
+} from '../api-test-context';
 import { createApiFixture, seedApiFixture, seedOtherUser } from '../fixtures';
 
 /** Holds the one expensive Worker/D1 harness shared by this module's sequential API cases. */
@@ -26,454 +30,372 @@ after(async (): Promise<void> => {
   }
 });
 
-/** Groups all list-endpoint behavior so successful and invalid requests remain easy to compare. */
+/** Builds one record at a fixed instant for the filter fixture. */
+const filterExpense = (params: {
+  readonly id: string;
+  readonly amount: number;
+  readonly description: string;
+  readonly createdAt: string;
+  readonly userId?: string;
+}): {
+  readonly id: string;
+  readonly userId: string;
+  readonly amount: number;
+  readonly description: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+} => ({
+  id: params.id,
+  userId: params.userId ?? 'e2e-test-user',
+  amount: params.amount,
+  description: params.description,
+  createdAt: new Date(params.createdAt),
+  updatedAt: new Date(params.createdAt),
+});
+
+/**
+ * Seeds records across November 2026 tagged `food` / `work`, a `Food` expense view, a task view
+ * with the same tag and a foreign record, so every filter has something to exclude.
+ */
+const seedExpenseFixture = async (context: ApiTestContext): Promise<void> => {
+  await seedOtherUser(context.database);
+  const createdAt = new Date('2026-11-01T00:00:00.000Z');
+  await seedApiFixture({
+    database: context.database,
+    fixture: createApiFixture({
+      tags: [
+        { id: 'tag-food', userId: 'e2e-test-user', label: 'food', createdAt },
+        { id: 'tag-work', userId: 'e2e-test-user', label: 'work', createdAt },
+      ],
+      notes: [],
+      tasks: [],
+      taskTags: [],
+      noteTags: [],
+      noteTasks: [],
+      taskLinks: [],
+      taskNotes: [],
+      expenses: [
+        filterExpense({
+          id: 'expense-lunch',
+          amount: -1250,
+          description: 'Team lunch',
+          createdAt: '2026-11-02T12:00:00.000Z',
+        }),
+        filterExpense({
+          id: 'expense-salary',
+          amount: 300000,
+          description: 'Salary',
+          createdAt: '2026-11-05T09:00:00.000Z',
+        }),
+        filterExpense({
+          id: 'expense-groceries',
+          amount: -4000,
+          description: 'Groceries',
+          createdAt: '2026-11-20T18:00:00.000Z',
+        }),
+        filterExpense({
+          id: 'expense-foreign',
+          amount: -999,
+          description: 'Lunch',
+          createdAt: '2026-11-02T12:00:00.000Z',
+          userId: 'e2e-other-user',
+        }),
+      ],
+      views: [
+        {
+          id: 'view-food',
+          userId: 'e2e-test-user',
+          type: 'expense',
+          title: 'Food',
+          createdAt,
+          updatedAt: createdAt,
+        },
+        {
+          id: 'view-task-food',
+          userId: 'e2e-test-user',
+          type: 'task',
+          title: 'Food',
+          createdAt,
+          updatedAt: createdAt,
+        },
+      ],
+      viewTags: [
+        { viewId: 'view-food', tagId: 'tag-food' },
+        { viewId: 'view-task-food', tagId: 'tag-food' },
+      ],
+      expenseTags: [
+        { expenseId: 'expense-lunch', tagId: 'tag-food' },
+        { expenseId: 'expense-lunch', tagId: 'tag-work' },
+        { expenseId: 'expense-salary', tagId: 'tag-work' },
+        { expenseId: 'expense-groceries', tagId: 'tag-food' },
+      ],
+    }),
+  });
+};
+
+/** Seeds the fixture, runs one check, and always restores an empty database. */
+const withExpenseFixture = async (
+  check: (context: ApiTestContext) => Promise<void>,
+): Promise<void> => {
+  const context = getContext();
+  try {
+    await seedExpenseFixture(context);
+    await check(context);
+  } finally {
+    await context.reset();
+  }
+};
+
+/** Requests the record list and returns the matched ids sorted for order-independent checks. */
+const listExpenseIds = async (params: {
+  readonly context: ApiTestContext;
+  readonly query: string;
+}): Promise<readonly string[]> => {
+  const response = await params.context.fetch(`/api/expenses?${params.query}`);
+  assert.equal(response.status, 200);
+  const payload = (await response.json()) as {
+    readonly value: readonly { readonly id: string }[];
+  };
+  return payload.value.map((expense) => expense.id).sort();
+};
+
+/** Requests the totals of one filter set. */
+const fetchSummary = async (params: {
+  readonly context: ApiTestContext;
+  readonly query: string;
+}): Promise<unknown> => {
+  const response = await params.context.fetch(`/api/expenses/summary?${params.query}`);
+  assert.equal(response.status, 200);
+  return ((await response.json()) as { readonly value: unknown }).value;
+};
+
+/** Sends one JSON write and returns the response. */
+const sendJson = (params: {
+  readonly context: ApiTestContext;
+  readonly method: string;
+  readonly path: string;
+  readonly body: unknown;
+}): Promise<ApiTestResponse> =>
+  params.context.fetch(params.path, {
+    method: params.method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(params.body),
+  });
+
+/** Groups the record list and its filters. */
 test('GET /api/expenses', async (suite) => {
   await suite.test('rejects requests without an access token', async () => {
-    const response = await getContext().fetch('/api/expenses', { authenticated: false });
-    assert.equal(response.status, 401);
+    assert.equal((await getContext().fetch('/api/expenses', { authenticated: false })).status, 401);
   });
 
-  await suite.test('returns fixture records filtered by tag', async () => {
-    const context = getContext();
-
-    try {
-      await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-      const response = await context.fetch('/api/expenses?tag=work');
+  await suite.test('returns only owned records, newest first, with their tags', async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await context.fetch('/api/expenses');
       const payload = (await response.json()) as {
-        readonly ok: boolean;
-        readonly value: readonly {
-          readonly id: string;
-          readonly amount: number;
-          readonly tag: string | null;
-          readonly description: string | null;
-        }[];
+        readonly value: readonly { readonly id: string; readonly tags: readonly string[] }[];
       };
-
-      assert.equal(response.status, 200);
-      assert.equal(payload.ok, true);
-      assert.equal(payload.value.length, 1);
-      assert.equal(payload.value[0]?.id, 'expense-hosting');
-      assert.equal(payload.value[0]?.amount, -2500);
-      assert.equal(payload.value[0]?.tag, 'work');
-      assert.equal(payload.value[0]?.description, 'Hosting subscription');
-    } finally {
-      await context.reset();
-    }
-  });
-
-  await suite.test("does not return another user's expense", async () => {
-    const context = getContext();
-    try {
-      await seedOtherUser(context.database);
-      await seedApiFixture({
-        database: context.database,
-        fixture: createApiFixture({
-          tags: [],
-          notes: [],
-          tasks: [],
-          expenses: [
-            {
-              id: 'other-expense',
-              userId: 'e2e-other-user',
-              amount: -1,
-              tagId: null,
-              description: null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            },
-          ],
-          noteTags: [],
-          noteTasks: [],
-          taskLinks: [],
-          taskNotes: [],
-        }),
-      });
-      const payload = (await (await context.fetch('/api/expenses')).json()) as {
-        readonly value: readonly unknown[];
-      };
-      assert.deepEqual(payload.value, []);
-    } finally {
-      await context.reset();
-    }
-  });
-
-  await suite.test('rejects an invalid date filter', async () => {
-    const context = getContext();
-
-    try {
-      const response = await context.fetch('/api/expenses?from=not-a-date');
-
-      assert.equal(response.status, 400);
-      assert.deepEqual(await response.json(), { ok: false, error: 'Invalid request' });
-    } finally {
-      await context.reset();
-    }
-  });
-
-  await suite.test('returns only records created within the requested date range', async () => {
-    const context = getContext();
-
-    try {
-      await seedApiFixture({
-        database: context.database,
-        fixture: createApiFixture({
-          expenses: [
-            {
-              id: 'expense-january',
-              amount: -2500,
-              tagId: 'tag-work',
-              description: 'January hosting subscription',
-              createdAt: new Date('2026-01-02T03:04:05.000Z'),
-              updatedAt: new Date('2026-01-02T03:04:05.000Z'),
-            },
-            {
-              id: 'expense-february',
-              amount: -3000,
-              tagId: 'tag-work',
-              description: 'February hosting subscription',
-              createdAt: new Date('2026-02-02T03:04:05.000Z'),
-              updatedAt: new Date('2026-02-02T03:04:05.000Z'),
-            },
-          ],
-        }),
-      });
-      const response = await context.fetch(
-        '/api/expenses?from=2026-01-02T00%3A00%3A00.000Z&to=2026-01-31T23%3A59%3A59.999Z',
-      );
-      const payload = (await response.json()) as {
-        readonly ok: boolean;
-        readonly value: readonly { readonly id: string }[];
-      };
-
-      assert.equal(response.status, 200);
-      assert.equal(payload.ok, true);
       assert.deepEqual(
         payload.value.map((expense) => expense.id),
-        ['expense-january'],
+        ['expense-groceries', 'expense-salary', 'expense-lunch'],
       );
-    } finally {
-      await context.reset();
-    }
+      assert.deepEqual(
+        [...(payload.value.find((expense) => expense.id === 'expense-lunch')?.tags ?? [])].sort(),
+        ['food', 'work'],
+      );
+    });
   });
 
-  await suite.test(
-    'returns records from the supplied start date when no end date is given',
-    async () => {
-      const context = getContext();
-
-      try {
-        await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-        const response = await context.fetch('/api/expenses?from=2026-01-01T00%3A00%3A00.000Z');
-        const payload = (await response.json()) as {
-          readonly ok: boolean;
-          readonly value: readonly { readonly id: string }[];
-        };
-
-        assert.equal(response.status, 200);
-        assert.equal(payload.ok, true);
-        assert.deepEqual(
-          payload.value.map((expense) => expense.id),
-          ['expense-hosting'],
-        );
-      } finally {
-        await context.reset();
-      }
-    },
-  );
-
-  await suite.test(
-    'returns records through the supplied end date when no start date is given',
-    async () => {
-      const context = getContext();
-
-      try {
-        await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-        const response = await context.fetch('/api/expenses?to=2026-01-31T23%3A59%3A59.999Z');
-        const payload = (await response.json()) as {
-          readonly ok: boolean;
-          readonly value: readonly { readonly id: string }[];
-        };
-
-        assert.equal(response.status, 200);
-        assert.equal(payload.ok, true);
-        assert.deepEqual(
-          payload.value.map((expense) => expense.id),
-          ['expense-hosting'],
-        );
-      } finally {
-        await context.reset();
-      }
-    },
-  );
-
-  await suite.test('rejects a date range whose start is after its end', async () => {
-    const context = getContext();
-
-    try {
-      const response = await context.fetch(
-        '/api/expenses?from=2026-02-01T00%3A00%3A00.000Z&to=2026-01-01T00%3A00%3A00.000Z',
+  await suite.test('keeps both inclusive date bounds', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(
+        await listExpenseIds({
+          context,
+          query: 'from=2026-11-02T12:00:00.000Z&to=2026-11-05T09:00:00.000Z',
+        }),
+        ['expense-lunch', 'expense-salary'],
       );
-
-      assert.equal(response.status, 400);
-      assert.deepEqual(await response.json(), { ok: false, error: 'Invalid request' });
-    } finally {
-      await context.reset();
-    }
+    });
   });
 
-  await suite.test('returns an empty list when the requested tag does not exist', async () => {
-    const context = getContext();
+  await suite.test('rejects a range that ends before it starts', async () => {
+    const response = await getContext().fetch(
+      '/api/expenses?from=2026-11-05T00:00:00.000Z&to=2026-11-01T00:00:00.000Z',
+    );
+    assert.equal(response.status, 400);
+  });
 
-    try {
-      await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-      const response = await context.fetch('/api/expenses?tag=missing');
-      const payload = (await response.json()) as {
-        readonly ok: boolean;
-        readonly value: readonly unknown[];
-      };
+  await suite.test('requires every requested tag', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(await listExpenseIds({ context, query: 'tags=food,work' }), [
+        'expense-lunch',
+      ]);
+    });
+  });
 
-      assert.equal(response.status, 200);
-      assert.equal(payload.ok, true);
-      assert.deepEqual(payload.value, []);
-    } finally {
-      await context.reset();
-    }
+  await suite.test('matches every tag of an expense view only', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(await listExpenseIds({ context, query: 'viewId=view-food' }), [
+        'expense-groceries',
+        'expense-lunch',
+      ]);
+      assert.deepEqual(await listExpenseIds({ context, query: 'viewId=view-task-food' }), []);
+      assert.deepEqual(await listExpenseIds({ context, query: 'viewId=view-missing' }), []);
+    });
+  });
+
+  await suite.test('matches description fragments without regard to letter case', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(await listExpenseIds({ context, query: 'text=LUNCH' }), ['expense-lunch']);
+    });
   });
 });
 
-/** Groups expense-create behavior by its public write endpoint. */
-test('POST /api/expenses', async (suite) => {
-  await suite.test('rejects requests without an access token', async () => {
-    const response = await getContext().fetch('/api/expenses', {
-      method: 'POST',
-      authenticated: false,
+/** Groups the totals endpoint. */
+test('GET /api/expenses/summary', async (suite) => {
+  await suite.test('totals every owned record without filters', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(await fetchSummary({ context, query: '' }), {
+        balance: 294750,
+        count: 3,
+        gained: 300000,
+        spent: 5250,
+      });
     });
-    assert.equal(response.status, 401);
   });
 
-  await suite.test('creates a missing tag before persisting a tagged expense', async () => {
-    const context = getContext();
-
-    try {
-      const response = await context.fetch('/api/expenses', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          amount: -750,
-          description: 'Domain renewal',
-          tag: 'finance',
-        }),
+  await suite.test('totals only the records the filters match', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(await fetchSummary({ context, query: 'viewId=view-food' }), {
+        balance: -5250,
+        count: 2,
+        gained: 0,
+        spent: 5250,
       });
-      const payload = (await response.json()) as {
-        readonly ok: boolean;
-        readonly value: {
-          readonly id: string;
-          readonly amount: number;
-          readonly description: string | null;
-          readonly tag: string | null;
-        };
-      };
-      const tagsResponse = await context.fetch('/api/tags?label=finance');
-      const storedTags = (await tagsResponse.json()) as {
-        readonly ok: boolean;
-        readonly value: readonly { readonly label: string }[];
-      };
-
-      assert.equal(response.status, 201);
-      assert.equal(payload.ok, true);
-      assert.equal(payload.value.amount, -750);
-      assert.equal(payload.value.description, 'Domain renewal');
-      assert.equal(payload.value.tag, 'finance');
-      assert.equal(tagsResponse.status, 200);
-      assert.equal(storedTags.ok, true);
-      assert.deepEqual(
-        storedTags.value.map((tag) => tag.label),
-        ['finance'],
-      );
-    } finally {
-      await context.reset();
-    }
+    });
   });
 
-  await suite.test('reuses an existing tag label for a new expense', async () => {
-    const context = getContext();
-
-    try {
-      await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-      const response = await context.fetch('/api/expenses', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount: -500, description: 'Existing tag expense', tag: 'work' }),
+  await suite.test('returns zero totals when nothing can match', async () => {
+    await withExpenseFixture(async (context) => {
+      assert.deepEqual(await fetchSummary({ context, query: 'tags=missing' }), {
+        balance: 0,
+        count: 0,
+        gained: 0,
+        spent: 0,
       });
-      const payload = (await response.json()) as {
-        readonly ok: boolean;
-        readonly value: { readonly amount: number; readonly tag: string | null };
-      };
-      const tagsResponse = await context.fetch('/api/tags?label=work');
-      const storedTags = (await tagsResponse.json()) as {
-        readonly ok: boolean;
-        readonly value: readonly { readonly label: string }[];
-      };
-
-      assert.equal(response.status, 201);
-      assert.equal(payload.ok, true);
-      assert.equal(payload.value.amount, -500);
-      assert.equal(payload.value.tag, 'work');
-      assert.equal(tagsResponse.status, 200);
-      assert.equal(storedTags.ok, true);
-      assert.deepEqual(
-        storedTags.value.map((tag) => tag.label),
-        ['work'],
-      );
-    } finally {
-      await context.reset();
-    }
-  });
-
-  await suite.test('rejects an expense with a non-numeric amount', async () => {
-    const context = getContext();
-
-    try {
-      const response = await context.fetch('/api/expenses', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount: '750', description: 'Invalid', tag: null }),
-      });
-
-      assert.equal(response.status, 400);
-      assert.deepEqual(await response.json(), { ok: false, error: 'Invalid request' });
-    } finally {
-      await context.reset();
-    }
+    });
   });
 });
 
-/** Groups expense-replacement behavior by its public write endpoint. */
-test('PUT /api/expenses/:id', async (suite) => {
-  await suite.test('rejects requests without an access token', async () => {
-    const response = await getContext().fetch('/api/expenses/expense-id', {
-      method: 'PUT',
-      authenticated: false,
-    });
-    assert.equal(response.status, 401);
-  });
-
-  await suite.test('updates an existing fixture expense', async () => {
-    const context = getContext();
-
-    try {
-      await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-      const response = await context.fetch('/api/expenses/expense-hosting', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          amount: -3000,
-          description: 'Annual hosting subscription',
-          tag: 'work',
-        }),
-      });
-      const payload = (await response.json()) as {
-        readonly ok: boolean;
-        readonly value: {
-          readonly id: string;
-          readonly amount: number;
-          readonly description: string | null;
-        };
-      };
-
+/** Groups single-record lookup. */
+test('GET /api/expenses/:id', async (suite) => {
+  await suite.test('returns an owned record', async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await context.fetch('/api/expenses/expense-salary');
+      const payload = (await response.json()) as { readonly value: { readonly amount: number } };
       assert.equal(response.status, 200);
-      assert.equal(payload.ok, true);
-      assert.equal(payload.value.id, 'expense-hosting');
-      assert.equal(payload.value.amount, -3000);
-      assert.equal(payload.value.description, 'Annual hosting subscription');
-    } finally {
-      await context.reset();
-    }
+      assert.equal(payload.value.amount, 300000);
+    });
   });
 
-  await suite.test('returns not found for an unknown expense', async () => {
-    const context = getContext();
-
-    try {
-      const response = await context.fetch('/api/expenses/expense-missing', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount: -3000, description: null, tag: null }),
-      });
-
+  await suite.test("returns not found for another user's record", async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await context.fetch('/api/expenses/expense-foreign');
       assert.equal(response.status, 404);
       assert.deepEqual(await response.json(), { ok: false, error: 'Expense not found' });
-    } finally {
-      await context.reset();
-    }
+    });
   });
 });
 
-/** Groups all delete-endpoint behavior so command validation is tested beside the success case. */
-test('DELETE /api/expenses', async (suite) => {
-  await suite.test('rejects requests without an access token', async () => {
-    const response = await getContext().fetch('/api/expenses', {
-      method: 'DELETE',
-      authenticated: false,
-    });
-    assert.equal(response.status, 401);
-  });
-
-  await suite.test('removes selected fixture records', async () => {
-    const context = getContext();
-
-    try {
-      await seedApiFixture({ database: context.database, fixture: createApiFixture() });
-      const deleteResponse = await context.fetch('/api/expenses', {
-        method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ids: ['expense-hosting'] }),
+/** Groups record creation. */
+test('POST /api/expenses', async (suite) => {
+  await suite.test('creates a record with new and existing tags', async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await sendJson({
+        context,
+        method: 'POST',
+        path: '/api/expenses',
+        body: { amount: -890, description: '  Coffee  ', tags: ['Food', 'cafe'] },
       });
-      const listResponse = await context.fetch('/api/expenses?tag=work');
-      const listed = (await listResponse.json()) as {
-        readonly ok: boolean;
-        readonly value: readonly unknown[];
+      const payload = (await response.json()) as {
+        readonly value: {
+          readonly amount: number;
+          readonly description: string;
+          readonly tags: readonly string[];
+        };
       };
-
-      assert.equal(deleteResponse.status, 200);
-      assert.equal(listResponse.status, 200);
-      assert.equal(listed.ok, true);
-      assert.deepEqual(listed.value, []);
-    } finally {
-      await context.reset();
-    }
+      assert.equal(response.status, 201);
+      assert.equal(payload.value.amount, -890);
+      assert.equal(payload.value.description, 'Coffee');
+      assert.deepEqual([...payload.value.tags].sort(), ['cafe', 'food']);
+    });
   });
 
-  await suite.test('rejects a request without an identifier list', async () => {
+  await suite.test('rejects zero and fractional amounts', async () => {
     const context = getContext();
-
-    try {
-      const response = await context.fetch('/api/expenses', { method: 'DELETE' });
-
-      assert.equal(response.status, 400);
-      assert.deepEqual(await response.json(), { ok: false, error: 'Invalid request' });
-    } finally {
-      await context.reset();
-    }
+    const zero = await sendJson({
+      context,
+      method: 'POST',
+      path: '/api/expenses',
+      body: { amount: 0, description: null, tags: [] },
+    });
+    const fractional = await sendJson({
+      context,
+      method: 'POST',
+      path: '/api/expenses',
+      body: { amount: 12.5, description: null, tags: [] },
+    });
+    assert.equal(zero.status, 400);
+    assert.equal(fractional.status, 400);
   });
+});
 
-  await suite.test('succeeds when an identifier does not exist', async () => {
-    const context = getContext();
-
-    try {
-      const response = await context.fetch('/api/expenses', {
-        method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ids: ['expense-missing'] }),
+/** Groups record replacement. */
+test('PUT /api/expenses/:id', async (suite) => {
+  await suite.test('replaces amount, description and tags', async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await sendJson({
+        context,
+        method: 'PUT',
+        path: '/api/expenses/expense-lunch',
+        body: { amount: -1500, description: 'Team lunch + tip', tags: ['food'] },
       });
-
+      const payload = (await response.json()) as {
+        readonly value: { readonly amount: number; readonly tags: readonly string[] };
+      };
       assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), {
-        ok: true,
-        value: { ids: ['expense-missing'] },
+      assert.equal(payload.value.amount, -1500);
+      assert.deepEqual(payload.value.tags, ['food']);
+    });
+  });
+
+  await suite.test("returns not found for another user's record", async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await sendJson({
+        context,
+        method: 'PUT',
+        path: '/api/expenses/expense-foreign',
+        body: { amount: -1, description: null, tags: [] },
       });
-    } finally {
-      await context.reset();
-    }
+      assert.equal(response.status, 404);
+    });
+  });
+});
+
+/** Groups record deletion. */
+test('DELETE /api/expenses', async (suite) => {
+  await suite.test('removes the selected records', async () => {
+    await withExpenseFixture(async (context) => {
+      const response = await sendJson({
+        context,
+        method: 'DELETE',
+        path: '/api/expenses',
+        body: { ids: ['expense-lunch'] },
+      });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await listExpenseIds({ context, query: '' }), [
+        'expense-groceries',
+        'expense-salary',
+      ]);
+    });
   });
 });

@@ -8,10 +8,6 @@ export interface TaskEditorProps {
   readonly task: Task;
 }
 
-export interface TaskTimestampsProps {
-  readonly task: Task;
-}
-
 export interface TaskEditorSaveButtonProps {
   readonly isDirty: boolean;
   readonly isSaving: boolean;

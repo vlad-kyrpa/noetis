@@ -1,0 +1,66 @@
+.note-list[aria-busy='true'] {
+  opacity: var(--opacity-busy);
+}
+
+.note-rows {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole row is the link, so it carries the row layout and hover state. */
+/* Mobile: the title gets the full width, the date and tags share the line below it. */
+.note-row-link {
+  display: grid;
+  grid-template-areas:
+    'title title'
+    'time tags';
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-height: var(--row-min-height);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+
+.note-row-link > .note-row-title {
+  grid-area: title;
+}
+
+.note-row-link > .note-row-time {
+  grid-area: time;
+}
+
+.note-row-link > .tag-chips {
+  grid-area: tags;
+  justify-self: end;
+}
+
+/* Tablet / PC: one line, the same breakpoint `useLayout` calls tablet (48rem). */
+@media (min-width: 48rem) {
+  .note-row-link {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}
+
+.note-row-link:hover {
+  background: var(--color-surface-hover);
+}
+
+.note-row-link:focus-visible {
+  outline-offset: calc(var(--border-width) * -2);
+}
+
+.note-row + .note-row {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.note-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

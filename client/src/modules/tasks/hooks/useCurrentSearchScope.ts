@@ -1,10 +1,12 @@
 import { useMatch } from 'react-router-dom';
 import { routes } from '../../../routes';
-import { GLOBAL_SEARCH_SCOPE } from '../search/scope';
-import type { SearchScope } from '../types';
+import { GLOBAL_SEARCH_SCOPE } from '../../../common/search/scope';
+import type { SearchScope } from '../../../common/search/types';
 
-// Where a search submitted right now applies: the open view, the global results page, or
-// `null` when no view is open (`/tasks`, the create view form).
+/**
+ * Where a search submitted right now applies: the open view, the global results page, or
+ * `null` when no view is open (`/tasks`, the create view form).
+ */
 export function useCurrentSearchScope(): SearchScope | null {
   const searchMatch = useMatch(routes.tasks.search);
   const createViewMatch = useMatch(routes.tasks.createView);

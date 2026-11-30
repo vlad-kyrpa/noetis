@@ -1,26 +1,47 @@
-/** Represents a signed income or expense record. */
+import type { Result } from '../common/utils/result';
+
+/** Represents a signed money record: negative amounts are spent, positive ones are gained. */
 export interface ExpenseRecord {
   readonly id: string;
   readonly userId: string;
+  /** Minor currency units (e.g. cents), so sums never meet floating-point rounding. */
   readonly amount: number;
-  readonly tag: string | null;
   readonly description: string | null;
+  readonly tags: readonly string[];
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
 
-/** Defines the write model required to create or replace a financial record. */
+/** Defines the write model required to create or replace an expense record. */
 export interface ExpenseInput {
   readonly amount: number;
   readonly description: string | null;
-  readonly tag: string | null;
+  readonly tags: readonly string[];
 }
 
-/** Defines the documented Expenses query filters. */
+/** Defines the documented Expenses query filters; every filter present combines with AND. */
 export interface ExpenseFilters {
-  readonly tag?: string;
+  /** Inclusive lower bound of `createdAt`. */
   readonly from?: Date;
+  /** Inclusive upper bound of `createdAt`. */
   readonly to?: Date;
+  /** Records carrying every one of these lower-cased labels (query: comma-joined). */
+  readonly tags?: readonly string[];
+  /** Records carrying every tag of this owned expense view; an unknown view matches nothing. */
+  readonly viewId?: string;
+  /** Case-insensitive substring of the description, used by search. */
+  readonly text?: string;
+}
+
+/** Totals of the records matching one filter set, all in minor units. */
+export interface ExpenseSummary {
+  /** Sum of all amounts: gained minus spent. */
+  readonly balance: number;
+  readonly count: number;
+  /** Sum of the positive amounts. */
+  readonly gained: number;
+  /** Sum of the negative amounts, reported as a positive number. */
+  readonly spent: number;
 }
 
 /** Defines the storage-agnostic behavior exposed by the Expenses module. */
@@ -29,7 +50,9 @@ export interface ExpensesService {
   update(params: {
     readonly id: string;
     readonly input: ExpenseInput;
-  }): Promise<ExpenseRecord | null>;
+  }): Promise<Result<ExpenseRecord>>;
   remove(ids: readonly string[]): Promise<void>;
+  get(ids: readonly string[]): Promise<readonly ExpenseRecord[]>;
   find(filters: ExpenseFilters): Promise<readonly ExpenseRecord[]>;
+  summarize(filters: ExpenseFilters): Promise<ExpenseSummary>;
 }

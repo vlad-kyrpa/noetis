@@ -1,0 +1,11 @@
+/* Keeps the heading clear of the add bookmark pinned to the top-right corner. */
+.area-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: var(--bookmark-height);
+  padding-block: var(--space-3);
+  padding-inline-end: calc(var(--bookmark-width) + var(--space-4));
+}

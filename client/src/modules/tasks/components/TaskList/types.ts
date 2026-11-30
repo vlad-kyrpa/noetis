@@ -1,4 +1,5 @@
-import type { DayGroup, LoadState, Task } from '../../types';
+import type { LoadState } from '../../../../common/load-state/types';
+import type { DayGroup, Task } from '../../types';
 
 export interface TaskListProps {
   // Week view: tasks grouped under seven day headings; `null` renders a flat list.

@@ -1,7 +1,8 @@
 import type { BackendResult } from '../../common/backend-client/types';
-import type { DateRange, IsoDate, Weekday } from '../../common/regional/types';
-import type { SearchInputState, SearchQuery } from '../../common/search/types';
-import type { View } from '../views/types';
+import type { LoadState } from '../../common/load-state/types';
+import type { DateRange, IsoDate, PeriodDirection, Weekday } from '../../common/regional/types';
+import type { ActiveSearch } from '../../common/search/types';
+import type { SavedViewsSnapshot, View } from '../views/types';
 
 // Values match the backend wire format.
 export enum TaskStatus {
@@ -72,12 +73,6 @@ export enum ViewKind {
   Custom = 'custom',
 }
 
-// Values are the day offset of one step, so ◀ / ▶ multiply them by the period length.
-export enum PeriodDirection {
-  Previous = -1,
-  Next = 1,
-}
-
 export type PeriodViewKind = ViewKind.Day | ViewKind.Week;
 
 // A Day or Week selection; Week's anchor is always the regional first day of that week.
@@ -108,47 +103,12 @@ export interface PeriodDefinition {
   readonly stepDays: number;
 }
 
-// Lifecycle of one remote read, shared by the views list and task lists. `Idle` means there is
-// nothing to load yet, e.g. the search page before any search.
-export enum LoadState {
-  Idle,
-  Loading,
-  Ready,
-  Failed,
-}
-
-// The user's saved task views as last loaded; `views` keeps the previous list while reloading.
-export interface TaskViewsSnapshot {
-  readonly state: LoadState;
-  readonly views: readonly View[];
-}
-
-export interface TaskViewsState extends TaskViewsSnapshot {
-  readonly reload: () => void;
-}
-
-// Where a search was submitted: a view id (`day`, `week`, `all` or a UUID) or the global scope.
-export type SearchScope = string;
-
-export interface ActiveSearch {
-  readonly query: SearchQuery;
-  readonly scope: SearchScope;
-  // Increments on every submit, so re-submitting an identical query still sends one request.
-  readonly submission: number;
-}
-
-export interface TaskSearchState {
-  readonly active: ActiveSearch | null;
-  readonly clear: () => void;
-  readonly inputState: SearchInputState;
-}
-
 // Shared by the tasks shell with its panels through the router outlet.
 export interface TasksOutletContext {
   readonly activeSearch: ActiveSearch | null;
   readonly clearSearch: () => void;
   readonly reloadViews: () => void;
-  readonly views: TaskViewsSnapshot;
+  readonly views: SavedViewsSnapshot;
 }
 
 export interface UseTaskListParams {
@@ -211,11 +171,6 @@ export interface GroupTasksByDayParams {
 export interface MergeTaskListQueriesParams {
   readonly search: TaskListQuery | null;
   readonly view: TaskListQuery;
-}
-
-export interface SearchForScopeParams {
-  readonly active: ActiveSearch | null;
-  readonly scope: SearchScope;
 }
 
 export interface TasksClient {

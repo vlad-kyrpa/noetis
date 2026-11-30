@@ -1,4 +1,4 @@
-import { Heading } from 'myralios-ui';
+import type { ReactElement } from 'react';
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { ADD_ACTION_TREES } from './app/add-action-tree';
 import {
@@ -19,16 +19,28 @@ import { RequireAuth } from './modules/auth/components/RequireAuth';
 import { AuthProvider } from './modules/auth/context/AuthProvider';
 import { LoginPage } from './modules/auth/pages/LoginPage';
 import { RegisterPage } from './modules/auth/pages/RegisterPage';
+import { CreateNotePage } from './modules/notes/pages/CreateNotePage';
+import { NoteDetailsPage } from './modules/notes/pages/NoteDetailsPage';
+import { CreateNoteViewPage } from './modules/notes/pages/CreateNoteViewPage';
+import { NoteSearchResultsPage } from './modules/notes/pages/NoteSearchResultsPage';
+import { ViewNotesPage } from './modules/notes/pages/ViewNotesPage';
+import { NotesPage } from './modules/notes/pages/NotesPage';
 import { CreateTaskPage } from './modules/tasks/pages/CreateTaskPage';
 import { CreateTaskViewPage } from './modules/tasks/pages/CreateTaskViewPage';
 import { SearchResultsPage } from './modules/tasks/pages/SearchResultsPage';
 import { TaskDetailsPage } from './modules/tasks/pages/TaskDetailsPage';
 import { TasksPage } from './modules/tasks/pages/TasksPage';
 import { ViewTasksPage } from './modules/tasks/pages/ViewTasksPage';
-import { TASKS_CHILD_PATHS, routes } from './routes';
+import { CreateExpensePage } from './modules/expenses/pages/CreateExpensePage';
+import { CreateExpenseViewPage } from './modules/expenses/pages/CreateExpenseViewPage';
+import { ExpenseDetailsPage } from './modules/expenses/pages/ExpenseDetailsPage';
+import { ExpenseSearchResultsPage } from './modules/expenses/pages/ExpenseSearchResultsPage';
+import { ExpensesPage } from './modules/expenses/pages/ExpensesPage';
+import { ViewExpensesPage } from './modules/expenses/pages/ViewExpensesPage';
+import { EXPENSES_CHILD_PATHS, NOTES_CHILD_PATHS, TASKS_CHILD_PATHS, routes } from './routes';
 
 // Wires the providers and the route table; theme tokens come from the global stylesheets.
-function App() {
+function App(): ReactElement {
   return (
     <AuthProvider authApi={authApi} authClient={authClient} session={authSession}>
       <BackendClientProvider factory={backendClientFactory}>
@@ -56,11 +68,29 @@ function App() {
                     <Route element={<ViewTasksPage />} path={TASKS_CHILD_PATHS.view} />
                     <Route element={<TaskDetailsPage />} path={TASKS_CHILD_PATHS.task} />
                   </Route>
-                  <Route element={<Heading.H1>Notes</Heading.H1>} path={`${routes.notes.root}/*`} />
-                  <Route
-                    element={<Heading.H1>Expenses</Heading.H1>}
-                    path={`${routes.expenses.root}/*`}
-                  />
+                  <Route element={<NotesPage />} path={routes.notes.root}>
+                    <Route element={<NoteSearchResultsPage />} path={NOTES_CHILD_PATHS.search} />
+                    <Route element={<CreateNoteViewPage />} path={NOTES_CHILD_PATHS.createView} />
+                    <Route element={<CreateNotePage />} path={NOTES_CHILD_PATHS.createNote} />
+                    <Route element={<ViewNotesPage />} path={NOTES_CHILD_PATHS.view} />
+                    <Route element={<NoteDetailsPage />} path={NOTES_CHILD_PATHS.note} />
+                  </Route>
+                  <Route element={<ExpensesPage />} path={routes.expenses.root}>
+                    <Route
+                      element={<ExpenseSearchResultsPage />}
+                      path={EXPENSES_CHILD_PATHS.search}
+                    />
+                    <Route
+                      element={<CreateExpenseViewPage />}
+                      path={EXPENSES_CHILD_PATHS.createView}
+                    />
+                    <Route
+                      element={<CreateExpensePage />}
+                      path={EXPENSES_CHILD_PATHS.createExpense}
+                    />
+                    <Route element={<ViewExpensesPage />} path={EXPENSES_CHILD_PATHS.view} />
+                    <Route element={<ExpenseDetailsPage />} path={EXPENSES_CHILD_PATHS.expense} />
+                  </Route>
                   <Route element={<MenuPage />} path={`${routes.menu}/*`} />
                 </Route>
               </Route>

@@ -1,23 +1,17 @@
 import { and, desc, eq, gte, inArray, isNotNull, like, lte, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import {
-  notes,
-  tags,
-  taskLinks,
-  taskNotes,
-  taskTags,
-  tasks,
-  viewTags,
-  views,
-} from '../../../database/schema';
+import { notes, tags, taskLinks, taskNotes, taskTags, tasks } from '../../../database/schema';
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
 import { failure, success } from '../../common/utils/result';
+import { hasAllTagsCondition } from '../../tags/services/has-all-tags-condition';
+import { resolveRequiredTagIds } from '../../tags/services/required-tag-ids';
 import { resolveTags } from '../../tags/services/resolve-tags';
+import type { ViewType } from '../../views/types';
 import type { Task, TaskFilters, TaskInput, TasksService } from '../types';
 
 /** The saved-view type whose tags may scope a task search. */
-const TASK_VIEW_TYPE = 'task';
+const TASK_VIEW_TYPE: ViewType = 'task';
 
 /** Replaces the task's tag links after resolving labels to the user's tag records. */
 const replaceTags = async (params: {
@@ -135,74 +129,6 @@ const hydrateTask = async (params: {
   };
 };
 
-/** Tag ids a task must all carry; `null` means a requested tag or view cannot match anything. */
-type RequiredTagIds = readonly string[] | null;
-
-/** Looks up the tag ids of an owned task view, or `null` when the view is unknown or foreign. */
-const findViewTagIds = async (params: {
-  readonly database: Database;
-  readonly userId: string;
-  readonly viewId: string | undefined;
-}): Promise<RequiredTagIds> => {
-  const { database, userId, viewId } = params;
-  if (viewId === undefined) return [];
-  const view = await database
-    .select({ id: views.id })
-    .from(views)
-    .where(and(eq(views.id, viewId), eq(views.userId, userId), eq(views.type, TASK_VIEW_TYPE)))
-    .get();
-  if (view === undefined) return null;
-  const linked = await database
-    .select({ id: viewTags.tagId })
-    .from(viewTags)
-    .where(eq(viewTags.viewId, viewId));
-  return linked.map((tag) => tag.id);
-};
-
-/** Resolves full, lower-cased labels to owned tag ids, or `null` if any label is unknown. */
-const findLabelTagIds = async (params: {
-  readonly database: Database;
-  readonly userId: string;
-  readonly labels: readonly string[] | undefined;
-}): Promise<RequiredTagIds> => {
-  const { database, labels, userId } = params;
-  if (labels === undefined || labels.length === 0) return [];
-  const found = await database
-    .select({ id: tags.id })
-    .from(tags)
-    .where(and(eq(tags.userId, userId), inArray(tags.label, [...labels])));
-  return found.length === labels.length ? found.map((tag) => tag.id) : null;
-};
-
-/** Unions every tag requirement of the filters; any unmatched requirement yields `null`. */
-const resolveRequiredTagIds = async (params: {
-  readonly database: Database;
-  readonly userId: string;
-  readonly filters: TaskFilters;
-}): Promise<RequiredTagIds> => {
-  const { database, filters, userId } = params;
-  const requirements = await Promise.all([
-    findViewTagIds({ database, userId, viewId: filters.viewId }),
-    findLabelTagIds({ database, userId, labels: filters.tags }),
-  ]);
-  const directTagIds = filters.tagId === undefined ? [] : [filters.tagId];
-  return requirements.some((requirement) => requirement === null)
-    ? null
-    : [...new Set([...directTagIds, ...requirements.flatMap((requirement) => requirement ?? [])])];
-};
-
-/** Builds the "task has all of these tags" condition; no required tags adds no condition. */
-const hasAllTagsCondition = (tagIds: readonly string[]): SQL | undefined =>
-  tagIds.length === 0
-    ? undefined
-    : sql`${tasks.id} in (
-        select ${taskTags.taskId}
-        from ${taskTags}
-        where ${inArray(taskTags.tagId, [...tagIds])}
-        group by ${taskTags.taskId}
-        having count(distinct ${taskTags.tagId}) = ${tagIds.length}
-      )`;
-
 /** Maps the `dueTo` filter to its condition: exact day, any defined date, or none. */
 const dueToCondition = (dueTo: string | undefined): SQL | undefined => {
   if (dueTo === undefined) return undefined;
@@ -270,12 +196,25 @@ export const taskServiceFactory = (params: {
         ).map((task) => hydrateTask({ database, task })),
       ),
     find: async (filters: TaskFilters) => {
-      const requiredTagIds = await resolveRequiredTagIds({ database, userId, filters });
+      const requiredTagIds = await resolveRequiredTagIds({
+        database,
+        directTagIds: filters.tagId === undefined ? [] : [filters.tagId],
+        labels: filters.tags,
+        userId,
+        viewId: filters.viewId,
+        viewType: TASK_VIEW_TYPE,
+      });
       if (requiredTagIds === null) return [];
       // ISO dates compare correctly as strings, so ranges need no date parsing.
       const conditions = [
         eq(tasks.userId, userId),
-        hasAllTagsCondition(requiredTagIds),
+        hasAllTagsCondition({
+          linkRecordColumn: taskTags.taskId,
+          linkTable: taskTags,
+          linkTagColumn: taskTags.tagId,
+          recordIdColumn: tasks.id,
+          tagIds: requiredTagIds,
+        }),
         filters.title === undefined
           ? undefined
           : like(sql`lower(${tasks.title})`, `%${filters.title.toLowerCase()}%`),

@@ -110,6 +110,30 @@ const tasks = useModuleClient(tasksClientModule);
 
 - **Task details** (`/tasks/:taskId`). Every row links here with the list URL as `returnTo` state, and back returns to it (or `/tasks` when opened directly). It always takes the full width, also on tablet/PC, because the description holds long-form context (it starts at half the viewport height). The top line, back · title · save, stays pinned while scrolling. Title, description, status, tags and due date are always editable; created/updated are read-only, in the regional time zone. **save** appears only when the draft differs from the saved task (`hasTaskDraftChanges` ignores surrounding whitespace, tag case and tag order). Saving sends the full `PUT` with the links carried over, swaps in the returned task, and re-seeds the editor (keyed on `updatedAt`). A 404 shows "task not found". Opening details does not drop the active search, so coming back keeps it. `search` and `new` are static siblings, so they outrank `:taskId`.
 
+## Notes area
+
+| Path | Mobile | Tablet / PC |
+| --- | --- | --- |
+| `/notes` | Views list | Views list + "pick a view" |
+| `/notes/views/all` | All notes | Views list + All notes |
+| `/notes/views/:id` | Saved view | Views list + saved view |
+| `/notes/views/new` | Create view form | Views list + form |
+| `/notes/search` | Global results | Views list + global results |
+| `/notes/new` | Create note | Views list + create note |
+| `/notes/:noteId` | Note | Note, full width |
+
+Notes mirror the tasks area without periods. The pieces both areas use live outside them:
+
+- `common/search`: `useScopedSearch` (search tied to the scope it was submitted in), `GLOBAL_SEARCH_SCOPE`, `searchForScope`.
+- `modules/views`: `useSavedViews(type)`, the `ViewsList` (built-in views first, then saved ones), the `ViewActions` menu, and `CreateViewPage`.
+- `common/components`: `AreaPageHeader`, `SplitPanes`, `NoViewSelected`, `PanelHeader`, `PanelPlaceholder`, `RecordTimestamps`; `common/load-state`: `LoadState`.
+
+- **Views.** All notes (no filter) is the only built-in view; saved note views send `viewId`, and the backend requires every tag of the view.
+- **Search.** `#tag some text` as in tasks, but the text matches the title **or** the body (`text=`). A submit with a view open narrows it; with none open it searches everything and opens `/notes/search`.
+- **Requests.** `useNoteList` sends one request when the memoized query or the submit counter changes. The endpoint returns summaries without the body.
+- **Create note** (`/notes/new`). Opened by + from any note list with the list URL as `returnTo`; a saved view prefills its tags. A created note opens right away (replacing the form in history) and its back link returns to that list; cancel returns there too.
+- **Note** (`/notes/:noteId`). Rows link here with the list URL as `returnTo`. The same `NoteForm` in edit mode: Save is disabled until a field differs from the saved note, and a save swaps in the returned note (the editor is keyed on `updatedAt`). Links to tasks and notes are not shown but are kept on save.
+
 ## Context add button (route tree)
 
 What + does is resolved from the URL by a route tree, not a flat map per area.
@@ -120,6 +144,7 @@ What + does is resolved from the URL by a route tree, not a flat map per area.
   - A node matches its pattern as a prefix. Children are tried in order, so put static segments (`views/new`) before params (`views/:viewId`).
 - `app/add-action-tree.ts` holds `ADD_ACTION_TREES: Record<AppArea, RouteTreeNode<ContextAddAction | null>>`, so every area must decide what + means. `App.tsx` passes it to `Layout`, and common code never imports feature modules.
   - Tasks: `/tasks` and `/tasks/views/new` mean "create view". `/tasks/views/:viewId` (Day, Week, All, saved), `/tasks/search` and `/tasks/new` mean "create task".
+  - Notes: the same split. `/notes` and `/notes/views/new` mean "create view"; any open view, `/notes/search`, `/notes/new` and an open note mean "create note".
   - `null` hides the button. `route: null` only logs, for areas whose flow does not exist yet.
 - The button navigates with `{ returnTo }` state (`common/navigation/return-to.ts`). `readReturnTo` only accepts same-app paths.
 - **View actions.** Saved views show a `⋯` `ContextMenuButton` with Edit and Delete, disabled ("coming soon") until those flows exist.

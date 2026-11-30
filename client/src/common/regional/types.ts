@@ -73,3 +73,32 @@ export interface StartOfWeekParams {
   readonly date: IsoDate;
   readonly firstDayOfWeek: Weekday;
 }
+
+// Values are the signed count of one step, so ◀ / ▶ multiply them by the period length.
+export enum PeriodDirection {
+  Previous = -1,
+  Next = 1,
+}
+
+export interface AddMonthsParams {
+  // Any day; only its year and month are used.
+  readonly date: IsoDate;
+  readonly months: number;
+}
+
+export interface FirstDayOfMonthParams {
+  // Zero-based; values outside 0-11 roll over into neighbouring years.
+  readonly monthIndex: number;
+  readonly year: number;
+}
+
+export interface AddYearsParams {
+  // Any day; only its year and month are used.
+  readonly date: IsoDate;
+  readonly years: number;
+}
+
+export interface ZonedInstantParams {
+  readonly date: IsoDate;
+  readonly timeZone: string;
+}

@@ -1,0 +1,46 @@
+/* Fills the content area left between the page padding and the navigation, so the tiles sit in
+   the middle of the screen. */
+.home-page {
+  --home-available-height: calc(100dvh - var(--space-4) * 2 - var(--hud-size));
+
+  display: grid;
+  place-items: center;
+  min-height: var(--home-available-height);
+}
+
+/* Three equal squares stacked vertically; on short screens they shrink so all three still fit. */
+.home-tiles {
+  --home-fitted-tile-size: min(
+    var(--home-tile-size),
+    calc((var(--home-available-height) - var(--home-tile-gap) * 2) / 3)
+  );
+
+  display: grid;
+  grid-template-columns: var(--home-fitted-tile-size);
+  gap: var(--home-tile-gap);
+}
+
+/* Two classes, so this outranks the button's own fixed height, padding and fill. */
+.home-tiles .home-tile {
+  height: auto;
+  aspect-ratio: 1;
+  padding: var(--space-3);
+  border-color: var(--color-border-strong);
+  background: transparent;
+  font-size: var(--text-lg);
+  white-space: normal;
+  text-align: center;
+}
+
+/* Icon above the label, both centred in the square. */
+.home-tile-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.home-tiles .home-tile:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: transparent;
+}

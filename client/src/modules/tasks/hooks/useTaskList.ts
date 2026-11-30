@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useModuleClient } from '../../../common/backend-client/useModuleClient';
+import { deliverUnlessAborted } from '../../../common/load-state/deliver-unless-aborted';
 import { tasksClientModule } from '../api/tasks-client';
-import { LoadState } from '../types';
+import { LoadState } from '../../../common/load-state/types';
 import type { Task, TaskListSnapshot, TaskListState, UseTaskListParams } from '../types';
 
 const NO_TASKS: readonly Task[] = [];
@@ -38,9 +39,11 @@ const resolveTaskListView = ({
     : { state: LoadState.Loading, tasks: snapshot?.tasks ?? NO_TASKS };
 };
 
-// Fetches tasks once whenever the query identity or the submission changes (callers memoize the
-// query, so typing elsewhere never refetches). Only the latest response is kept: a newer request
-// aborts the older one's update in the effect cleanup.
+/**
+ * Fetches tasks once whenever the query identity or the submission changes (callers memoize the
+ * query, so typing elsewhere never refetches). Only the latest response is kept: a newer request
+ * aborts the older one's update in the effect cleanup.
+ */
 export function useTaskList({ query, submission }: UseTaskListParams): TaskListState {
   const tasksClient = useModuleClient(tasksClientModule);
   const [generation, setGeneration] = useState(0);
@@ -53,16 +56,17 @@ export function useTaskList({ query, submission }: UseTaskListParams): TaskListS
 
     const loadController = new AbortController();
 
-    void tasksClient.list(query).then((listResult) => {
-      if (!loadController.signal.aborted) {
+    void deliverUnlessAborted({
+      deliver: (listResult) =>
         setSnapshot({
           generation,
           query,
           state: listResult.ok ? LoadState.Ready : LoadState.Failed,
           submission,
           tasks: listResult.ok ? listResult.value : NO_TASKS,
-        });
-      }
+        }),
+      pending: tasksClient.list(query),
+      signal: loadController.signal,
     });
 
     return (): void => loadController.abort();

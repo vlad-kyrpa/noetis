@@ -19,6 +19,10 @@ Operations
 - get(ids[]) - Retrieve complete note data for one or more identifiers.
 - find(filters) - Return notes that match the supplied filters.
   - filters
-    - tags - Exact tag matches.
+    - Every filter present combines with AND.
+    - tags - `tags=a,b`: the note must carry **all** of these full labels; an unknown label returns `[]`.
+    - tag - One full label; kept for compatibility and merged into `tags`.
+    - viewId - The note must carry every tag of this owned `note` view; a task, foreign or unknown view returns `[]`.
+    - text - Partial, case-insensitive match in the title **or** the body (used by search).
     - title - Partial, case-insensitive title match.
     - body - Partial, case-insensitive body-content match.

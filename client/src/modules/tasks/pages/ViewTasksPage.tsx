@@ -5,18 +5,20 @@ import { LayoutScale } from '../../../common/components/Layout/types';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { useRegional } from '../../../common/regional/useRegional';
 import { routes } from '../../../routes';
-import { PanelHeader } from '../components/PanelHeader/PanelHeader';
+import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { PeriodHeader } from '../components/PeriodHeader/PeriodHeader';
 import { TaskList } from '../components/TaskList/TaskList';
-import { ViewActions } from '../components/ViewActions/ViewActions';
+import { ViewActions } from '../../views/components/ViewActions/ViewActions';
 import { useTaskList } from '../hooks/useTaskList';
 import { useTasksOutletContext } from '../hooks/useTasksOutletContext';
 import { useViewSelection } from '../hooks/useViewSelection';
 import { mergeTaskListQueries } from '../search/merge-queries';
-import { searchForScope } from '../search/scope';
+import { searchForScope } from '../../../common/search/scope';
 import { toSearchTaskListQuery } from '../search/to-task-list-query';
-import { BuiltInViewId, LoadState, ViewKind } from '../types';
-import type { TaskViewsSnapshot, ViewSelection } from '../types';
+import { LoadState } from '../../../common/load-state/types';
+import { BuiltInViewId, ViewKind } from '../types';
+import type { SavedViewsSnapshot } from '../../views/types';
+import type { ViewSelection } from '../types';
 import { BUILT_IN_VIEWS } from '../views/built-in-views';
 import { groupTasksByDay } from '../views/group-by-day';
 import { isPeriodSelection, resolvePeriodRange } from '../views/periods';
@@ -31,7 +33,7 @@ const MISSING_VIEW_TITLE = 'View not found';
 
 interface ResolveViewTitleParams {
   readonly selection: ViewSelection;
-  readonly views: TaskViewsSnapshot;
+  readonly views: SavedViewsSnapshot;
 }
 
 // Names a non-period view: the built-in label, or the saved view's title once the list is in.
@@ -49,9 +51,11 @@ const resolveViewTitle = ({ selection, views }: ResolveViewTitleParams): string 
   return views.state === LoadState.Loading ? LOADING_TITLE : MISSING_VIEW_TITLE;
 };
 
-// One open view's tasks. The view's filters and (when submitted here) the search are merged
-// into a single request; Day/Week get a period header, Week groups rows by day, custom views
-// get the view actions menu.
+/**
+ * One open view's tasks. The view's filters and (when submitted here) the search are merged
+ * into a single request; Day/Week get a period header, Week groups rows by day, custom views
+ * get the view actions menu.
+ */
 export function ViewTasksPage(): ReactElement {
   const { activeSearch, clearSearch, views } = useTasksOutletContext();
   const { selection, step, viewId } = useViewSelection();

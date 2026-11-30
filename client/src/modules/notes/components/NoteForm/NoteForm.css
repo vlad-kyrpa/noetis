@@ -1,0 +1,4 @@
+/* The body is where the note is written, so it gets most of the page. */
+.note-form-body {
+  min-height: var(--note-body-min-height);
+}

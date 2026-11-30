@@ -1,9 +1,15 @@
-import { and, desc, eq, inArray, like, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { noteLinks, noteTags, noteTasks, notes, tags, tasks } from '../../../database/schema';
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
 import { failure, success } from '../../common/utils/result';
+import { normalizeTagLabels } from '../../tags/normalize-tag-label';
+import { hasAllTagsCondition } from '../../tags/services/has-all-tags-condition';
+import { resolveRequiredTagIds } from '../../tags/services/required-tag-ids';
 import { resolveTags } from '../../tags/services/resolve-tags';
+import type { ViewType } from '../../views/types';
 import type { Note, NoteFilters, NoteInput, NoteSummary, NotesService } from '../types';
 
 /** Synchronizes note relations after converting public tag labels to internal IDs. */
@@ -132,6 +138,31 @@ const hydrateNoteSummary = async (params: {
   ...(await hydrateRelations({ database: params.database, noteId: params.note.id })),
 });
 
+/** The saved-view type whose tags may scope a note search. */
+const NOTE_VIEW_TYPE: ViewType = 'note';
+
+/** Merges the single `tag` filter into the `tags` list, so both mean "carries this label". */
+const collectFilterLabels = ({ tag, tags: labels }: NoteFilters): readonly string[] =>
+  normalizeTagLabels([...(labels ?? []), ...(tag === undefined ? [] : [tag])]);
+
+/** Matches a case-insensitive substring of one text column; no fragment adds no condition. */
+const containsCondition = (params: {
+  readonly column: SQLiteColumn;
+  readonly fragment: string | undefined;
+}): SQL | undefined =>
+  params.fragment === undefined
+    ? undefined
+    : like(sql`lower(${params.column})`, `%${params.fragment.toLowerCase()}%`);
+
+/** Search text matches the title or the body, since most of a note lives in its body. */
+const textCondition = (text: string | undefined): SQL | undefined =>
+  text === undefined
+    ? undefined
+    : or(
+        containsCondition({ column: notes.title, fragment: text }),
+        containsCondition({ column: notes.body, fragment: text }),
+      );
+
 /** Builds the documented Notes service on top of the D1 database abstraction. */
 export const noteServiceFactory = (params: {
   readonly database: Database;
@@ -196,22 +227,27 @@ export const noteServiceFactory = (params: {
       ),
 
     find: async (filters: NoteFilters) => {
+      const requiredTagIds = await resolveRequiredTagIds({
+        database,
+        directTagIds: [],
+        labels: collectFilterLabels(filters),
+        userId,
+        viewId: filters.viewId,
+        viewType: NOTE_VIEW_TYPE,
+      });
+      if (requiredTagIds === null) return [];
       const conditions = [
         eq(notes.userId, userId),
-        filters.title === undefined
-          ? undefined
-          : like(sql`lower(${notes.title})`, `%${filters.title.toLowerCase()}%`),
-        filters.body === undefined
-          ? undefined
-          : like(sql`lower(${notes.body})`, `%${filters.body.toLowerCase()}%`),
-        filters.tag === undefined
-          ? undefined
-          : sql`${notes.id} in (
-            select ${noteTags.noteId}
-            from ${noteTags}
-            inner join ${tags} on ${noteTags.tagId} = ${tags.id}
-            where ${tags.label} = ${filters.tag}
-          )`,
+        hasAllTagsCondition({
+          linkRecordColumn: noteTags.noteId,
+          linkTable: noteTags,
+          linkTagColumn: noteTags.tagId,
+          recordIdColumn: notes.id,
+          tagIds: requiredTagIds,
+        }),
+        containsCondition({ column: notes.title, fragment: filters.title }),
+        containsCondition({ column: notes.body, fragment: filters.body }),
+        textCondition(filters.text),
       ].filter((condition) => condition !== undefined);
 
       const rows = await database

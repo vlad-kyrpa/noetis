@@ -1,4 +1,5 @@
-import type { PeriodDirection, PeriodSelection } from '../../types';
+import type { PeriodDirection } from '../../../../common/regional/types';
+import type { PeriodSelection } from '../../types';
 
 export interface PeriodHeaderProps {
   readonly headingId: string;

@@ -1,0 +1,18 @@
+/* Tablet / PC: the list on the left, the open panel on the right, each scrolling on its own. */
+.split-panes {
+  display: grid;
+  grid-template-columns: var(--layout-split-columns);
+  gap: var(--layout-split-gap);
+  align-items: start;
+}
+
+.split-panes-column {
+  min-width: 0;
+  max-height: calc(100dvh - var(--layout-split-offset));
+  overflow-y: auto;
+}
+
+.split-panes-column + .split-panes-column {
+  padding-inline-start: var(--layout-split-gap);
+  border-inline-start: var(--border-width) solid var(--color-border);
+}

@@ -17,14 +17,13 @@ import {
   Tone,
 } from 'myralios-ui';
 import type { FormEvent, ReactElement } from 'react';
+import { PanelHeader } from '../../../../common/components/PanelHeader/PanelHeader';
+import { RecordTimestamps } from '../../../../common/components/RecordTimestamps/RecordTimestamps';
 import { TagChips } from '../../../../common/components/TagChips/TagChips';
-import { formatTimestamp } from '../../../../common/regional/format-date';
-import { useRegional } from '../../../../common/regional/useRegional';
 import { useTaskEditForm } from '../../hooks/useTaskEditForm';
 import { TaskEditFormState, TaskStatus } from '../../types';
-import { PanelHeader } from '../PanelHeader/PanelHeader';
 import { TaskStatusMarker } from '../TaskStatusMarker/TaskStatusMarker';
-import type { TaskEditorProps, TaskEditorSaveButtonProps, TaskTimestampsProps } from './types';
+import type { TaskEditorProps, TaskEditorSaveButtonProps } from './types';
 import './TaskEditor.css';
 
 const TASK_STATUSES: readonly TaskStatus[] = Object.values(TaskStatus);
@@ -35,37 +34,6 @@ const STATUS_LABEL_ID = 'task-editor-status-label';
 const TAGS_FIELD_ID = 'task-editor-tags';
 const DUE_FIELD_ID = 'task-editor-due';
 const META_MIN_COLUMN_WIDTH = 'var(--task-editor-meta-min-width)';
-
-// Read-only created/updated times in the regional time zone.
-function TaskTimestamps({ task }: TaskTimestampsProps): ReactElement {
-  const { settings } = useRegional();
-  const { locale, timeZone } = settings;
-
-  return (
-    <Inline as="dl" gap={Space.S4}>
-      <Inline gap={Space.S2}>
-        <Text as="dt" size={TextSize.Sm} tone={TextTone.Muted}>
-          Created
-        </Text>
-        <Text as="dd" size={TextSize.Sm} tone={TextTone.Muted}>
-          <time dateTime={task.createdAt}>
-            {formatTimestamp({ locale, timeZone, timestamp: task.createdAt })}
-          </time>
-        </Text>
-      </Inline>
-      <Inline gap={Space.S2}>
-        <Text as="dt" size={TextSize.Sm} tone={TextTone.Muted}>
-          Updated
-        </Text>
-        <Text as="dd" size={TextSize.Sm} tone={TextTone.Muted}>
-          <time dateTime={task.updatedAt}>
-            {formatTimestamp({ locale, timeZone, timestamp: task.updatedAt })}
-          </time>
-        </Text>
-      </Inline>
-    </Inline>
-  );
-}
 
 // Save, shown next to the title only once something differs from the saved task.
 function TaskEditorSaveButton({
@@ -81,8 +49,10 @@ function TaskEditorSaveButton({
   ) : null;
 }
 
-// The task as an always-editable page. The top line (back · title · save) stays pinned
-// while scrolling a long description; Enter in a single-line field saves too.
+/**
+ * The task as an always-editable page. The top line (back · title · save) stays pinned
+ * while scrolling a long description; Enter in a single-line field saves too.
+ */
 export function TaskEditor({ backTo, onSaved, task }: TaskEditorProps): ReactElement {
   const { draft, feedback, isDirty, save, state, tags, updateDraft } = useTaskEditForm({
     onSaved,
@@ -190,7 +160,7 @@ export function TaskEditor({ backTo, onSaved, task }: TaskEditorProps): ReactEle
             />
           </Field>
         </Grid>
-        <TaskTimestamps task={task} />
+        <RecordTimestamps createdAt={task.createdAt} updatedAt={task.updatedAt} />
       </Stack>
     </form>
   );

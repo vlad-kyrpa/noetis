@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useRegional } from '../../../common/regional/useRegional';
-import type { PeriodDirection, ViewSelectionState } from '../types';
+import type { PeriodDirection } from '../../../common/regional/types';
+import type { ViewSelectionState } from '../types';
 import { isPeriodSelection, shiftSelection } from '../views/periods';
 import { PERIOD_DATE_PARAM, createPeriodSearchParams } from '../views/view-path';
 import { resolveViewSelection } from '../views/view-selection';
@@ -9,8 +10,10 @@ import { resolveViewSelection } from '../views/view-selection';
 // Only mounted under `views/:viewId`, so a missing param means the route table is broken.
 const MISSING_VIEW_ID = '';
 
-// Reads the open view from the URL (`:viewId` + `?date=`) and regional settings. The URL is the
-// state: `step` writes a new `?date=`, which pushes a history entry so browser back works.
+/**
+ * Reads the open view from the URL (`:viewId` + `?date=`) and regional settings. The URL is the
+ * state: `step` writes a new `?date=`, which pushes a history entry so browser back works.
+ */
 export function useViewSelection(): ViewSelectionState {
   const { viewId = MISSING_VIEW_ID } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();

@@ -17,7 +17,7 @@ import { TagChips } from '../../../../common/components/TagChips/TagChips';
 import { createReturnToState } from '../../../../common/navigation/return-to';
 import { formatIsoDate } from '../../../../common/regional/format-date';
 import { useRegional } from '../../../../common/regional/useRegional';
-import { LoadState } from '../../types';
+import { LoadState } from '../../../../common/load-state/types';
 import { createTaskDetailsPath } from '../../views/view-path';
 import { TaskStatusMarker } from '../TaskStatusMarker/TaskStatusMarker';
 import type { DayGroupsProps, TaskListProps, TaskRowProps, TaskRowsProps } from './types';
@@ -101,8 +101,10 @@ function DayGroups({ dayGroups }: DayGroupsProps): ReactElement {
   );
 }
 
-// Renders a task list's loading, failure and empty states, or its rows (grouped by day for Week).
-// While reloading, the previous rows stay visible and are marked busy.
+/**
+ * Renders a task list's loading, failure and empty states, or its rows (grouped by day for Week).
+ * While reloading, the previous rows stay visible and are marked busy.
+ */
 export function TaskList({
   dayGroups,
   emptyMessage,

@@ -6,7 +6,7 @@ import { readReturnTo } from '../../../common/navigation/return-to';
 import { useRegional } from '../../../common/regional/useRegional';
 import { routes } from '../../../routes';
 import { CreateTaskForm } from '../components/CreateTaskForm/CreateTaskForm';
-import { PanelHeader } from '../components/PanelHeader/PanelHeader';
+import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { useCreateTaskForm } from '../hooks/useCreateTaskForm';
 import { useTasksOutletContext } from '../hooks/useTasksOutletContext';
 import { resolveReturnSelection } from '../views/return-selection';
@@ -14,8 +14,10 @@ import { resolveTaskDraftDefaults } from '../views/task-draft-defaults';
 
 const PANEL_HEADING_ID = 'create-task-title';
 
-// Opened by + from any task list. It prefills from that list (Day → due date, saved view →
-// tags) and returns to it after creating or cancelling, where the list refetches on mount.
+/**
+ * Opened by + from any task list. It prefills from that list (Day → due date, saved view →
+ * tags) and returns to it after creating or cancelling, where the list refetches on mount.
+ */
 export function CreateTaskPage(): ReactElement {
   const { views } = useTasksOutletContext();
   const { state: navigationState } = useLocation();

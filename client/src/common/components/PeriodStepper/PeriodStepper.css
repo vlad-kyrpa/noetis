@@ -1,0 +1,5 @@
+/* Fills the panel header title slot so the steps sit at its edges. */
+.period-stepper {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,76 @@
+.expense-list[aria-busy='true'] {
+  opacity: var(--opacity-busy);
+}
+
+.expense-rows {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole row is the link, so it carries the row layout and hover state. */
+/* Mobile: description and amount on the first line, the date and tags below them. */
+.expense-row-link {
+  display: grid;
+  grid-template-areas:
+    'description amount'
+    'time tags';
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-height: var(--row-min-height);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+
+.expense-row-link > .expense-row-description {
+  grid-area: description;
+}
+
+.expense-row-link > .expense-row-amount {
+  grid-area: amount;
+  justify-self: end;
+}
+
+.expense-row-link > .expense-row-time {
+  grid-area: time;
+}
+
+.expense-row-link > .tag-chips {
+  grid-area: tags;
+  justify-self: end;
+}
+
+/* Tablet / PC: one line, the same breakpoint `useLayout` calls tablet (48rem). */
+@media (min-width: 48rem) {
+  .expense-row-link {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}
+
+.expense-row-link:hover {
+  background: var(--color-surface-hover);
+}
+
+.expense-row-link:focus-visible {
+  outline-offset: calc(var(--border-width) * -2);
+}
+
+.expense-row + .expense-row {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+/* The description takes the free width; the amount stays at the far edge. */
+.expense-row-description {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expense-row-amount {
+  font-variant-numeric: tabular-nums;
+}

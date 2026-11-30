@@ -17,15 +17,24 @@ export const routes = {
   notes: {
     root: '/notes',
     views: '/notes/views',
-    list: '/notes/views/:id',
+    // `all` and `new` are reserved; custom view ids are UUIDs, so none collide.
+    list: '/notes/views/:viewId',
+    createView: '/notes/views/new',
+    search: '/notes/search',
     create: '/notes/new',
-    details: '/notes/:id',
-    update: '/notes/:id/edit',
+    // `search` and `new` are static siblings, so they outrank `:noteId`.
+    details: '/notes/:noteId',
   },
   expenses: {
     root: '/expenses',
     views: '/expenses/views',
-    list: '/expenses/views/:id',
+    // `day`, `week`, `month`, `year`, `all` and `new` are reserved; custom view ids are UUIDs.
+    list: '/expenses/views/:viewId',
+    createView: '/expenses/views/new',
+    search: '/expenses/search',
+    create: '/expenses/new',
+    // `search` and `new` are static siblings, so they outrank `:expenseId`.
+    details: '/expenses/:expenseId',
   },
 };
 
@@ -35,5 +44,23 @@ export const TASKS_CHILD_PATHS = {
   createView: 'views/new',
   search: 'search',
   task: ':taskId',
+  view: 'views/:viewId',
+};
+
+// Path segments of the nested notes routes, relative to `routes.notes.root`.
+export const NOTES_CHILD_PATHS = {
+  createNote: 'new',
+  createView: 'views/new',
+  note: ':noteId',
+  search: 'search',
+  view: 'views/:viewId',
+};
+
+// Path segments of the nested expenses routes, relative to `routes.expenses.root`.
+export const EXPENSES_CHILD_PATHS = {
+  createExpense: 'new',
+  createView: 'views/new',
+  expense: ':expenseId',
+  search: 'search',
   view: 'views/:viewId',
 };

@@ -461,3 +461,141 @@ test('DELETE /api/notes', async (suite) => {
     }
   });
 });
+
+/** One fixed instant keeps the filter fixture deterministic. */
+const filterFixtureTime = new Date('2026-11-01T00:00:00.000Z');
+
+/** Builds one owned note for the filter fixture. */
+const filterNote = (params: {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+}): {
+  readonly id: string;
+  readonly userId: string;
+  readonly title: string;
+  readonly body: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+} => ({
+  ...params,
+  userId: 'e2e-test-user',
+  createdAt: filterFixtureTime,
+  updatedAt: filterFixtureTime,
+});
+
+/**
+ * Seeds notes tagged `work` / `ideas`, a `Work` note view (tags: work), a task view with the same
+ * tags and a foreign note view, so view type and ownership both have something to exclude.
+ */
+const seedNoteFilterFixture = async (context: ApiTestContext): Promise<void> => {
+  await seedOtherUser(context.database);
+  await seedApiFixture({
+    database: context.database,
+    fixture: createApiFixture({
+      tags: [
+        { id: 'tag-work', userId: 'e2e-test-user', label: 'work', createdAt: filterFixtureTime },
+        { id: 'tag-ideas', userId: 'e2e-test-user', label: 'ideas', createdAt: filterFixtureTime },
+        { id: 'tag-other', userId: 'e2e-other-user', label: 'work', createdAt: filterFixtureTime },
+      ],
+      notes: [
+        filterNote({ id: 'note-both', title: 'Roadmap', body: 'Quarterly goals' }),
+        filterNote({ id: 'note-work', title: 'Standup', body: 'Mention the roadmap' }),
+        filterNote({ id: 'note-ideas', title: 'Side project', body: 'Garden sensors' }),
+        filterNote({ id: 'note-untagged', title: 'Groceries', body: 'Milk' }),
+      ],
+      tasks: [],
+      taskTags: [],
+      expenses: [],
+      views: [
+        {
+          id: 'view-notes-work',
+          userId: 'e2e-test-user',
+          type: 'note',
+          title: 'Work',
+          createdAt: filterFixtureTime,
+          updatedAt: filterFixtureTime,
+        },
+        {
+          id: 'view-tasks-work',
+          userId: 'e2e-test-user',
+          type: 'task',
+          title: 'Work',
+          createdAt: filterFixtureTime,
+          updatedAt: filterFixtureTime,
+        },
+        {
+          id: 'view-foreign',
+          userId: 'e2e-other-user',
+          type: 'note',
+          title: 'Work',
+          createdAt: filterFixtureTime,
+          updatedAt: filterFixtureTime,
+        },
+      ],
+      viewTags: [
+        { viewId: 'view-notes-work', tagId: 'tag-work' },
+        { viewId: 'view-tasks-work', tagId: 'tag-work' },
+        { viewId: 'view-foreign', tagId: 'tag-other' },
+      ],
+      noteTags: [
+        { noteId: 'note-both', tagId: 'tag-work' },
+        { noteId: 'note-both', tagId: 'tag-ideas' },
+        { noteId: 'note-work', tagId: 'tag-work' },
+        { noteId: 'note-ideas', tagId: 'tag-ideas' },
+      ],
+      noteTasks: [],
+      taskLinks: [],
+      taskNotes: [],
+    }),
+  });
+};
+
+/** Groups the view and search filters used by the notes UI. */
+test('GET /api/notes filters', async (suite) => {
+  /** Seeds the fixture, asserts the ids one query returns, and always restores an empty database. */
+  const expectNoteIds = async (params: {
+    readonly query: string;
+    readonly expected: readonly string[];
+  }): Promise<void> => {
+    const context = getContext();
+    try {
+      await seedNoteFilterFixture(context);
+      const response = await context.fetch(`/api/notes?${params.query}`);
+      assert.equal(response.status, 200);
+      const payload = (await response.json()) as {
+        readonly value: readonly { readonly id: string }[];
+      };
+      assert.deepEqual(payload.value.map((note) => note.id).sort(), [...params.expected].sort());
+    } finally {
+      await context.reset();
+    }
+  };
+
+  await suite.test('requires every requested tag', async () => {
+    await expectNoteIds({ query: 'tags=work,ideas', expected: ['note-both'] });
+  });
+
+  await suite.test('returns nothing when a requested tag is unknown', async () => {
+    await expectNoteIds({ query: 'tags=work,missing', expected: [] });
+  });
+
+  await suite.test('matches every tag of a note view', async () => {
+    await expectNoteIds({ query: 'viewId=view-notes-work', expected: ['note-both', 'note-work'] });
+  });
+
+  await suite.test('returns nothing for a task, foreign or unknown view', async () => {
+    await expectNoteIds({ query: 'viewId=view-tasks-work', expected: [] });
+    await expectNoteIds({ query: 'viewId=view-foreign', expected: [] });
+    await expectNoteIds({ query: 'viewId=view-missing', expected: [] });
+  });
+
+  await suite.test('matches search text in the title or the body', async () => {
+    await expectNoteIds({ query: 'text=ROADMAP', expected: ['note-both', 'note-work'] });
+  });
+
+  await suite.test('combines a view with search text and tags', async () => {
+    await expectNoteIds({ query: 'viewId=view-notes-work&text=goals', expected: ['note-both'] });
+    await expectNoteIds({ query: 'viewId=view-notes-work&tags=ideas', expected: ['note-both'] });
+  });
+});

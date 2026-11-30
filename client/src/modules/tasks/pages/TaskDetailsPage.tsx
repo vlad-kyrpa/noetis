@@ -13,12 +13,12 @@ import type { ReactElement } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { readReturnTo } from '../../../common/navigation/return-to';
 import { routes } from '../../../routes';
-import { PanelHeader } from '../components/PanelHeader/PanelHeader';
+import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { TaskEditor } from '../components/TaskEditor/TaskEditor';
 import { useTask } from '../hooks/useTask';
-import { LoadState } from '../types';
+import { LoadState } from '../../../common/load-state/types';
 import type { TaskDetailsState } from '../types';
-import { PanelPlaceholder } from './PanelPlaceholder';
+import { PanelPlaceholder } from '../../../common/components/PanelPlaceholder/PanelPlaceholder';
 
 const PANEL_HEADING_ID = 'task-details-title';
 const PANEL_LABEL = 'Task details';
@@ -76,9 +76,11 @@ function TaskDetailsStatus({ backTo, ...taskDetails }: TaskDetailsStatusProps): 
   );
 }
 
-// One task as an always-editable, full-width page, opened from a list row. Back returns to that
-// list (kept in navigation state, including its `?date=`), or to `/tasks` when opened directly.
-// A save swaps in the returned task; keying the editor on `updatedAt` re-seeds its fields.
+/**
+ * One task as an always-editable, full-width page, opened from a list row. Back returns to that
+ * list (kept in navigation state, including its `?date=`), or to `/tasks` when opened directly.
+ * A save swaps in the returned task; keying the editor on `updatedAt` re-seeds its fields.
+ */
 export function TaskDetailsPage(): ReactElement {
   const { taskId = MISSING_TASK_ID } = useParams();
   const { state: navigationState } = useLocation();

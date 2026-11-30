@@ -32,11 +32,20 @@ export interface NoteInput {
   readonly linkedNoteIds: readonly string[];
 }
 
-/** Defines the documented Notes query filters. */
+/** Defines the documented Notes query filters; every filter present combines with AND. */
 export interface NoteFilters {
+  /** Case-insensitive substring of the title. */
   readonly title?: string;
+  /** Case-insensitive substring of the body. */
   readonly body?: string;
+  /** Case-insensitive substring of the title or the body, used by search. */
+  readonly text?: string;
+  /** One full lower-cased tag label. */
   readonly tag?: string;
+  /** Notes carrying every one of these lower-cased labels (query: comma-joined). */
+  readonly tags?: readonly string[];
+  /** Notes carrying every tag of this owned note view; an unknown view matches nothing. */
+  readonly viewId?: string;
 }
 
 /** Defines the storage-agnostic behavior exposed by the Notes module. */

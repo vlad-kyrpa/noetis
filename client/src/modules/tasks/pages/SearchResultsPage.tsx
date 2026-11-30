@@ -4,21 +4,23 @@ import { useMemo } from 'react';
 import { LayoutScale } from '../../../common/components/Layout/types';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { routes } from '../../../routes';
-import { PanelHeader } from '../components/PanelHeader/PanelHeader';
+import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { TaskList } from '../components/TaskList/TaskList';
 import { useTaskList } from '../hooks/useTaskList';
 import { useTasksOutletContext } from '../hooks/useTasksOutletContext';
-import { GLOBAL_SEARCH_SCOPE, searchForScope } from '../search/scope';
+import { GLOBAL_SEARCH_SCOPE, searchForScope } from '../../../common/search/scope';
 import { toSearchTaskListQuery } from '../search/to-task-list-query';
-import { PanelPlaceholder } from './PanelPlaceholder';
+import { PanelPlaceholder } from '../../../common/components/PanelPlaceholder/PanelPlaceholder';
 
 const PANEL_HEADING_ID = 'search-results-title';
 const NO_SUBMISSION = 0;
 const EMPTY_MESSAGE = 'Nothing found';
 const NO_SEARCH_MESSAGE = 'Enter a search above, e.g. #work review';
 
-// Results of a search run with no view open. The active search is page state, so after a
-// reload this page has nothing to show until the next submit.
+/**
+ * Results of a search run with no view open. The active search is page state, so after a
+ * reload this page has nothing to show until the next submit.
+ */
 export function SearchResultsPage(): ReactElement {
   const { activeSearch, clearSearch } = useTasksOutletContext();
   const isSplit = useLayout() !== LayoutScale.Mobile;

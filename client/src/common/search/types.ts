@@ -80,3 +80,33 @@ export interface SearchInputState {
   readonly setInput: (input: string) => void;
   readonly submit: () => void;
 }
+
+// Where a search was submitted: an open view's id, or the global scope.
+export type SearchScope = string;
+
+export interface ActiveSearch {
+  readonly query: SearchQuery;
+  readonly scope: SearchScope;
+  // Increments on every submit, so re-submitting an identical query still sends one request.
+  readonly submission: number;
+}
+
+export interface SearchForScopeParams {
+  readonly active: ActiveSearch | null;
+  readonly scope: SearchScope;
+}
+
+export interface UseScopedSearchParams {
+  // The open view's scope, the global results scope, or `null` when nothing is open.
+  readonly currentScope: SearchScope | null;
+  // True while a scope change must keep the search, e.g. a record's details opened from a list.
+  readonly isScopeChangeIgnored: boolean;
+  // Called after a submit with nothing open, so the area can show its global results page.
+  readonly onUnscopedSearch: () => void;
+}
+
+export interface ScopedSearchState {
+  readonly active: ActiveSearch | null;
+  readonly clear: () => void;
+  readonly inputState: SearchInputState;
+}

@@ -9,6 +9,7 @@ import { success } from '../../common/utils/result';
 import { noteServiceFactory } from '../services/note-service';
 import type { NoteFilters } from '../types';
 import { z } from 'zod';
+import { tagsQuerySchema } from '../../tags/tags-query-schema';
 
 /** Represents the absence of a JSON body on the Note list endpoint. */
 export type GetNotesBody = undefined;
@@ -24,7 +25,10 @@ export const getNotesSchema: EndpointValidationSchema<GetNotesBody, GetNotesPara
   query: z.object({
     title: z.string().optional(),
     body: z.string().optional(),
+    text: z.string().optional(),
     tag: z.string().optional(),
+    tags: tagsQuerySchema.optional(),
+    viewId: z.string().min(1).optional(),
   }),
 };
 
@@ -32,9 +36,11 @@ export const getNotesSchema: EndpointValidationSchema<GetNotesBody, GetNotesPara
 export const validateGetNotes = validationMiddlewareFactory(getNotesSchema);
 
 /** Creates the handler that finds notes using validated filters. */
-export const getNotesHandler = (dependencies: RouteHandlerDependencies) =>
+export const getNotesHandler = (
+  dependencies: RouteHandlerDependencies,
+): ReturnType<typeof validatedHandler> =>
   validatedHandler(async (context: GetNotesRequestContext): Promise<Response> => {
-    const database = dependencies.databaseFactory((context.env as { readonly DB: D1Database }).DB);
+    const database = dependencies.databaseFactory(context.env.DB);
     return context.json(
       success(
         await noteServiceFactory({ database, userId: context.get('authPrincipal').userId }).find(

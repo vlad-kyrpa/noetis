@@ -1,5 +1,6 @@
 import type { HttpValidationIssues } from '../../common/api/types';
 import type { BackendResult } from '../../common/backend-client/types';
+import type { LoadState } from '../../common/load-state/types';
 import type { Result } from '../../common/result/types';
 
 // Wire values match the backend `ViewType`; every area that saves views owns one member.
@@ -94,4 +95,20 @@ export interface CreateViewFormModel {
   readonly tags: readonly string[];
   readonly types: readonly ViewType[];
   readonly values: CreateViewFormValues;
+}
+
+// One area's saved views as last loaded; `views` keeps the previous list while reloading.
+export interface SavedViewsSnapshot {
+  readonly state: LoadState;
+  readonly views: readonly View[];
+}
+
+export interface SavedViewsState extends SavedViewsSnapshot {
+  readonly reload: () => void;
+}
+
+// A view every area lists before the saved ones (e.g. Day, All notes); it has nothing to edit.
+export interface BuiltInViewLink {
+  readonly id: ViewId;
+  readonly label: string;
 }
