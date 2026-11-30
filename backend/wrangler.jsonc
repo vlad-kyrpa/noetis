@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "noetis",
-      "database_id": "replace-with-your-d1-database-id",
+      "database_id": "21fc84fb-f1c8-434f-91c1-89daeff59681",
       "migrations_dir": "drizzle",
     },
   ],
