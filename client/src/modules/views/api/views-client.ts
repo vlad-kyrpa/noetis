@@ -1,3 +1,4 @@
+import { CacheKey } from '../../../common/api/types';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
 import { fail } from '../../../common/result/result';
 import type { ViewsClient } from '../types';
@@ -13,6 +14,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
   create: async (input) => {
     const createResult = await client.post({
       body: input,
+      clearCacheKeys: [CacheKey.Views],
       decode: decodeView,
       path: VIEWS_ROOT,
       validator: validateViewInput,
@@ -20,7 +22,13 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
 
     return createResult.ok ? createResult : fail(toCreateViewFailure(createResult.error));
   },
-  list: ({ type }) => client.get({ decode: decodeViewList, path: VIEWS_ROOT, query: { type } }),
+  list: ({ type }) =>
+    client.get({
+      cacheKey: CacheKey.Views,
+      decode: decodeViewList,
+      path: VIEWS_ROOT,
+      query: { type },
+    }),
 });
 
 // Use with `useModuleClient(viewsClientModule)` inside components and hooks.

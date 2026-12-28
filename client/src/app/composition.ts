@@ -3,6 +3,11 @@ import {
   createBackendClientFactory,
   createModuleClient,
 } from '../common/backend-client/create-backend-client-factory';
+import {
+  createResponseCache,
+  RESPONSE_CACHE_LIFETIME_MS,
+} from '../common/http-cache/create-response-cache';
+import { createCachedHttpMethods } from '../common/http-cache/create-cached-http-methods';
 import { readBrowserRegionalEnvironment } from '../common/regional/browser-regional-environment';
 import { createRegionalClock } from '../common/regional/regional-clock';
 import { resolveRegionalSettings } from '../common/regional/resolve-regional-settings';
@@ -10,6 +15,7 @@ import { createBrowserTokenStorage } from '../common/token-storage/browser-token
 import { createAuthApi } from '../modules/auth/api/auth-api';
 import { authClientModule } from '../modules/auth/api/auth-client';
 import { createAuthSession } from '../modules/auth/session/create-auth-session';
+import { SessionEvent } from '../modules/auth/session/types';
 
 export const API_BASE_URL = '/api';
 
@@ -20,12 +26,34 @@ export const authApi = createAuthApi({ baseUrl: API_BASE_URL, methods: http });
 
 export const authSession = createAuthSession({ authApi, tokenStorage });
 
+const responseCache = createResponseCache({
+  lifetimeMs: RESPONSE_CACHE_LIFETIME_MS,
+  now: Date.now,
+});
+
+// A token rotation keeps the same user, so what is cached stays valid.
+const keepResponseCache = (): void => undefined;
+
+// Cached responses belong to one user, so every change of who is signed in drops them.
+const SESSION_EVENT_TO_CACHE_ACTION: Readonly<Record<SessionEvent, () => void>> = {
+  [SessionEvent.SignedIn]: responseCache.clearAll,
+  [SessionEvent.Refreshed]: keepResponseCache,
+  [SessionEvent.Expired]: responseCache.clearAll,
+  [SessionEvent.SignedOut]: responseCache.clearAll,
+};
+
+authSession.subscribe((event) => SESSION_EVENT_TO_CACHE_ACTION[event]());
+
+// Another tab can switch accounts through the shared token storage without any session event
+// here; browsers report only other tabs' changes through `storage`.
+window.addEventListener('storage', () => responseCache.clearAll());
+
 // Every feature client is built from this factory, so all of them share the session's
 // token injection and single-flight refresh.
 export const backendClientFactory = createBackendClientFactory({
   accessTokenFactory: authSession.accessTokenFactory,
   baseUrl: API_BASE_URL,
-  methods: http,
+  methods: createCachedHttpMethods({ cache: responseCache, methods: http }),
   refreshTokenFactory: authSession.refreshTokenFactory,
 });
 

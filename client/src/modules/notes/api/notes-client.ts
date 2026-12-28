@@ -1,3 +1,5 @@
+import { CacheKey } from '../../../common/api/types';
+import { LINKED_RECORD_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
 import type { NotesClient } from '../types';
 import { decodeNote, decodeNoteSummaryList } from './decoders';
@@ -12,16 +14,24 @@ const createNotesClient = (client: BackendClient): NotesClient => ({
   create: (input) =>
     client.post({
       body: input,
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeNote,
       path: NOTES_ROOT,
       validator: validateNoteInput,
     }),
-  get: (id) => client.get({ decode: decodeNote, path: encodeURIComponent(id) }),
+  get: (id) =>
+    client.get({ cacheKey: CacheKey.Notes, decode: decodeNote, path: encodeURIComponent(id) }),
   list: (query) =>
-    client.get({ decode: decodeNoteSummaryList, path: NOTES_ROOT, query: toNoteHttpQuery(query) }),
+    client.get({
+      cacheKey: CacheKey.Notes,
+      decode: decodeNoteSummaryList,
+      path: NOTES_ROOT,
+      query: toNoteHttpQuery(query),
+    }),
   update: ({ id, input }) =>
     client.put({
       body: input,
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeNote,
       path: encodeURIComponent(id),
       validator: validateNoteInput,
