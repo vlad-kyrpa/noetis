@@ -1,3 +1,5 @@
+import type { Database } from '../Database';
+import type { ListCursor, ListPage } from '../common/types';
 /** Represents a fully hydrated note returned from the Notes module. */
 export interface Note {
   readonly id: string;
@@ -48,12 +50,21 @@ export interface NoteFilters {
   readonly viewId?: string;
 }
 
+export interface NoteListQuery extends NoteFilters {
+  readonly cursor?: ListCursor;
+}
+
 /** Defines the storage-agnostic behavior exposed by the Notes module. */
 export interface NotesService {
   create(input: NoteInput): Promise<Note>;
   update(params: { readonly id: string; readonly input: NoteInput }): Promise<Result<Note>>;
   remove(ids: readonly string[]): Promise<void>;
   get(ids: readonly string[]): Promise<readonly Note[]>;
-  find(filters: NoteFilters): Promise<readonly NoteSummary[]>;
+  find(query: NoteListQuery): Promise<ListPage<NoteSummary>>;
 }
 import type { Result } from '../common/utils/result';
+
+export interface AttachNoteRelationsParams<TRow> {
+  readonly database: Database;
+  readonly rows: readonly TRow[];
+}

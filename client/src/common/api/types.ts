@@ -6,6 +6,13 @@ export type HttpValidationIssues = Record<string, string>;
 
 export type HttpBodyValidator<BodyType> = (body: BodyType) => HttpValidationIssues;
 
+export enum CacheKey {
+  Tasks = 'tasks',
+  Notes = 'notes',
+  Expenses = 'expenses',
+  Views = 'views',
+}
+
 export interface HttpRequestParams {
   headers?: HeadersInit;
   path: string;
@@ -17,15 +24,23 @@ export interface HttpBodyRequestParams<BodyType> extends HttpRequestParams {
   validator: HttpBodyValidator<BodyType>;
 }
 
-export type HttpPostParams<BodyType> = HttpBodyRequestParams<BodyType>;
+export interface HttpMutationOptions {
+  readonly clearCacheKeys?: readonly CacheKey[];
+}
 
-export type HttpPutParams<BodyType> = HttpBodyRequestParams<BodyType>;
+export type HttpPostParams<BodyType> = HttpBodyRequestParams<BodyType> & HttpMutationOptions;
 
-export type HttpGetParams = HttpRequestParams;
+export type HttpPutParams<BodyType> = HttpBodyRequestParams<BodyType> & HttpMutationOptions;
+
+export interface HttpGetParams extends HttpRequestParams {
+  readonly cacheKey?: CacheKey;
+}
 
 // A DELETE may carry a validated JSON body (e.g. a list of ids) or no body at all.
-export type HttpDeleteParams<BodyType = never> =
-  HttpRequestParams | HttpBodyRequestParams<BodyType>;
+export type HttpDeleteParams<BodyType = never> = (
+  HttpRequestParams | HttpBodyRequestParams<BodyType>
+) &
+  HttpMutationOptions;
 
 // Why a request never produced an HTTP response.
 export enum HttpNotSentReason {
@@ -86,6 +101,16 @@ export type ApiFailure =
   | { readonly kind: ApiFailureKind.Decode };
 
 export type Decoder<Value> = (value: unknown) => Value | undefined;
+
+export interface RecordPage<Value> {
+  readonly nextCursor: string | null;
+  readonly records: readonly Value[];
+}
+
+export interface ListPageParams<Query> {
+  readonly cursor?: string;
+  readonly query: Query;
+}
 
 export enum HttpMethod {
   Delete = 'DELETE',

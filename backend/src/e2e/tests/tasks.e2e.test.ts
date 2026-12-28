@@ -62,9 +62,9 @@ test('GET /api/tasks', async (suite) => {
         }),
       });
       const payload = (await (await context.fetch('/api/tasks')).json()) as {
-        readonly value: readonly unknown[];
+        readonly value: { readonly records: readonly unknown[] };
       };
-      assert.deepEqual(payload.value, []);
+      assert.deepEqual(payload.value.records, []);
     } finally {
       await context.reset();
     }
@@ -78,21 +78,23 @@ test('GET /api/tasks', async (suite) => {
       const response = await context.fetch('/api/tasks?title=SHIP&status=inProgress&tags=Work');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly {
-          readonly id: string;
-          readonly tags: readonly string[];
-          readonly status: string;
-        }[];
+        readonly value: {
+          readonly records: readonly {
+            readonly id: string;
+            readonly tags: readonly string[];
+            readonly status: string;
+          }[];
+        };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
       assert.deepEqual(
-        payload.value.map((task) => task.id),
+        payload.value.records.map((task) => task.id),
         ['task-ship'],
       );
-      assert.deepEqual(payload.value[0]?.tags, ['work']);
-      assert.equal(payload.value[0]?.status, 'inProgress');
+      assert.deepEqual(payload.value.records[0]?.tags, ['work']);
+      assert.equal(payload.value.records[0]?.status, 'inProgress');
     } finally {
       await context.reset();
     }
@@ -106,12 +108,12 @@ test('GET /api/tasks', async (suite) => {
       const response = await context.fetch('/api/tasks?tags=missing');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly unknown[];
+        readonly value: { readonly records: readonly unknown[] };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
-      assert.deepEqual(payload.value, []);
+      assert.deepEqual(payload.value.records, []);
     } finally {
       await context.reset();
     }
@@ -252,9 +254,9 @@ const listTaskIds = async (params: {
   const response = await params.context.fetch(`/api/tasks?${params.query}`);
   assert.equal(response.status, 200);
   const payload = (await response.json()) as {
-    readonly value: readonly { readonly id: string }[];
+    readonly value: { readonly records: readonly { readonly id: string }[] };
   };
-  return payload.value.map((task) => task.id).sort();
+  return payload.value.records.map((task) => task.id).sort();
 };
 
 /** Groups the view, search, and date-range filters used by the tasks UI. */
@@ -554,13 +556,13 @@ test('DELETE /api/tasks', async (suite) => {
       const listResponse = await context.fetch('/api/tasks?tags=work');
       const listed = (await listResponse.json()) as {
         readonly ok: boolean;
-        readonly value: readonly unknown[];
+        readonly value: { readonly records: readonly unknown[] };
       };
 
       assert.equal(deleteResponse.status, 200);
       assert.equal(listResponse.status, 200);
       assert.equal(listed.ok, true);
-      assert.deepEqual(listed.value, []);
+      assert.deepEqual(listed.value.records, []);
     } finally {
       await context.reset();
     }

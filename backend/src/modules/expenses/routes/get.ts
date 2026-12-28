@@ -7,9 +7,9 @@ import {
 import { type EmptyObject, RouteHandlerDependencies } from '../../common/types';
 import { success } from '../../common/utils/result';
 import { z } from 'zod';
-import { expenseFiltersSchema } from './filters-schema';
+import { expenseListQuerySchema } from './filters-schema';
 import { expenseServiceFactory } from '../services/expense-service';
-import type { ExpenseFilters } from '../types';
+import type { ExpenseListQuery } from '../types';
 
 /** Represents the absence of a JSON body on the Expense list endpoint. */
 export type GetExpensesBody = undefined;
@@ -19,18 +19,18 @@ export type GetExpensesParams = EmptyObject;
 export type GetExpensesRequestContext = RequestContext<
   GetExpensesBody,
   GetExpensesParams,
-  ExpenseFilters
+  ExpenseListQuery
 >;
 
 /** Defines the accepted request shape for listing expenses. */
 export const getExpensesSchema: EndpointValidationSchema<
   GetExpensesBody,
   GetExpensesParams,
-  ExpenseFilters
+  ExpenseListQuery
 > = {
   body: z.undefined(),
   params: z.object({}),
-  query: expenseFiltersSchema,
+  query: expenseListQuerySchema,
 };
 
 /** Validates every request part required by the Expense list endpoint. */

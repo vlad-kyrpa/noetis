@@ -2,6 +2,7 @@ import { Box, BoxSurface, Heading } from 'myralios-ui';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { LayoutScale } from '../../../common/components/Layout/types';
+import { LoadMoreButton } from '../../../common/components/LoadMoreButton/LoadMoreButton';
 import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { PanelPlaceholder } from '../../../common/components/PanelPlaceholder/PanelPlaceholder';
 import { useLayout } from '../../../common/hooks/useLayout';
@@ -41,12 +42,19 @@ export function NoteSearchResultsPage(): ReactElement {
       {search === null ? (
         <PanelPlaceholder>{NO_SEARCH_MESSAGE}</PanelPlaceholder>
       ) : (
-        <NoteList
-          emptyMessage={EMPTY_MESSAGE}
-          notes={noteList.notes}
-          onRetry={noteList.reload}
-          state={noteList.state}
-        />
+        <>
+          <NoteList
+            emptyMessage={EMPTY_MESSAGE}
+            notes={noteList.records}
+            onRetry={noteList.reload}
+            state={noteList.state}
+          />
+          <LoadMoreButton
+            hasMore={noteList.hasMore}
+            nextPageState={noteList.nextPageState}
+            onLoadMore={noteList.loadMore}
+          />
+        </>
       )}
     </Box>
   );

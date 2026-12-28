@@ -62,13 +62,19 @@ export const createBackendClientFactory =
               path: resolveEndpointPath(requestParams.path),
             }),
         }),
-      get: ({ authenticate, decode, headers, path, query }) =>
+      // Reads through the shared flow; only a caller-supplied cache key lets the answer be reused.
+      get: ({ authenticate, cacheKey, decode, headers, path, query }) =>
         sendModuleRequest({
           authenticate,
           callerHeaders: headers,
           decode,
           sendWithHeaders: (outgoingHeaders) =>
-            methods.get({ headers: outgoingHeaders, path: resolveEndpointPath(path), query }),
+            methods.get({
+              cacheKey,
+              headers: outgoingHeaders,
+              path: resolveEndpointPath(path),
+              query,
+            }),
         }),
       post: ({ authenticate, decode, headers, ...requestParams }) =>
         sendModuleRequest({

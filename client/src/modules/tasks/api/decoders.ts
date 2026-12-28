@@ -1,10 +1,10 @@
 import {
-  decodeListOf,
+  decodePageOf,
   isNullableString,
   isRecord,
   isStringArray,
 } from '../../../common/api/decoders';
-import type { Decoder } from '../../../common/api/types';
+import type { Decoder, RecordPage } from '../../../common/api/types';
 import { TaskStatus } from '../types';
 import type { Task, TaskId } from '../types';
 
@@ -48,7 +48,8 @@ export const decodeTask: Decoder<Task> = (value) => {
   };
 };
 
-export const decodeTaskList: Decoder<readonly Task[]> = decodeListOf(decodeTask);
+/** Accepts a page only when every row decodes; one bad row rejects the whole page. */
+export const decodeTaskPage: Decoder<RecordPage<Task>> = decodePageOf(decodeTask);
 
 // Reads the ids echoed back by the delete endpoint.
 export const decodeRemovedTaskIds: Decoder<readonly TaskId[]> = (value) =>

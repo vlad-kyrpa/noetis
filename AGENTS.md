@@ -2,6 +2,15 @@
 
 These rules keep the codebase predictable, testable, and easy to move across platforms.
 
+## Workflow
+
+1. Plan
+2. Tests
+3. Implement so tests are green
+4. Review and back to step 1 until the requirements are met 
+
+Important: Ask the user if they want the next step
+
 ## Types
 
 - Use strict TypeScript.
@@ -85,9 +94,10 @@ These rules keep the codebase predictable, testable, and easy to move across pla
 
 ## Comments
 
-- EVERY function, method, class, and functional unit should have a short intent comment.
+- EVERY named function, method, class, and functional unit should have a short intent comment. Inline callbacks and lookup entries have none.
 - Comments should explain why the code exists, not restate what the code already says.
 - Include parameter details only when they clarify non-obvious behavior.
+- Apart from function documentation, do not write comments: a comment is either unnecessary or points to an architectural flaw. Remove it, or fix the design (rename, extract a function, introduce a type) until the code needs no explanation.
 
 ## Styling
 

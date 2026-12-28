@@ -1,6 +1,8 @@
+import { CacheKey } from '../../../common/api/types';
+import { LINKED_RECORD_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
 import type { NotesClient } from '../types';
-import { decodeNote, decodeNoteSummaryList } from './decoders';
+import { decodeNote, decodeNoteSummaryPage } from './decoders';
 import { toNoteHttpQuery } from './note-list-http-query';
 import { validateNoteInput } from './validators';
 
@@ -12,16 +14,26 @@ const createNotesClient = (client: BackendClient): NotesClient => ({
   create: (input) =>
     client.post({
       body: input,
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeNote,
       path: NOTES_ROOT,
       validator: validateNoteInput,
     }),
-  get: (id) => client.get({ decode: decodeNote, path: encodeURIComponent(id) }),
-  list: (query) =>
-    client.get({ decode: decodeNoteSummaryList, path: NOTES_ROOT, query: toNoteHttpQuery(query) }),
+  // Reads one note for its details page.
+  get: (id) =>
+    client.get({ cacheKey: CacheKey.Notes, decode: decodeNote, path: encodeURIComponent(id) }),
+  // Reads one page of notes; the cursor continues a previous page.
+  list: ({ cursor, query }) =>
+    client.get({
+      cacheKey: CacheKey.Notes,
+      decode: decodeNoteSummaryPage,
+      path: NOTES_ROOT,
+      query: { ...toNoteHttpQuery(query), cursor },
+    }),
   update: ({ id, input }) =>
     client.put({
       body: input,
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeNote,
       path: encodeURIComponent(id),
       validator: validateNoteInput,

@@ -9,6 +9,7 @@ export const routes = {
     // `day`, `week`, `all` and `new` are reserved; custom view ids are UUIDs, so none collide.
     list: '/tasks/views/:viewId',
     createView: '/tasks/views/new',
+    editView: '/tasks/views/:viewId/edit',
     search: '/tasks/search',
     create: '/tasks/new',
     // `search` and `new` are static siblings, so they outrank `:taskId`.
@@ -20,6 +21,7 @@ export const routes = {
     // `all` and `new` are reserved; custom view ids are UUIDs, so none collide.
     list: '/notes/views/:viewId',
     createView: '/notes/views/new',
+    editView: '/notes/views/:viewId/edit',
     search: '/notes/search',
     create: '/notes/new',
     // `search` and `new` are static siblings, so they outrank `:noteId`.
@@ -31,6 +33,7 @@ export const routes = {
     // `day`, `week`, `month`, `year`, `all` and `new` are reserved; custom view ids are UUIDs.
     list: '/expenses/views/:viewId',
     createView: '/expenses/views/new',
+    editView: '/expenses/views/:viewId/edit',
     search: '/expenses/search',
     create: '/expenses/new',
     // `search` and `new` are static siblings, so they outrank `:expenseId`.
@@ -42,6 +45,7 @@ export const routes = {
 export const TASKS_CHILD_PATHS = {
   createTask: 'new',
   createView: 'views/new',
+  editView: 'views/:viewId/edit',
   search: 'search',
   task: ':taskId',
   view: 'views/:viewId',
@@ -51,6 +55,7 @@ export const TASKS_CHILD_PATHS = {
 export const NOTES_CHILD_PATHS = {
   createNote: 'new',
   createView: 'views/new',
+  editView: 'views/:viewId/edit',
   note: ':noteId',
   search: 'search',
   view: 'views/:viewId',
@@ -60,6 +65,7 @@ export const NOTES_CHILD_PATHS = {
 export const EXPENSES_CHILD_PATHS = {
   createExpense: 'new',
   createView: 'views/new',
+  editView: 'views/:viewId/edit',
   expense: ':expenseId',
   search: 'search',
   view: 'views/:viewId',

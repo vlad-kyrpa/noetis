@@ -5,10 +5,13 @@ import { LayoutScale } from '../../../common/components/Layout/types';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { useRegional } from '../../../common/regional/useRegional';
 import { routes } from '../../../routes';
+import { LoadMoreButton } from '../../../common/components/LoadMoreButton/LoadMoreButton';
 import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { PeriodHeader } from '../components/PeriodHeader/PeriodHeader';
 import { TaskList } from '../components/TaskList/TaskList';
+import { DeleteViewConfirmation } from '../../views/components/DeleteViewConfirmation/DeleteViewConfirmation';
 import { ViewActions } from '../../views/components/ViewActions/ViewActions';
+import { useViewActions } from '../../views/hooks/useViewActions';
 import { useTaskList } from '../hooks/useTaskList';
 import { useTasksOutletContext } from '../hooks/useTasksOutletContext';
 import { useViewSelection } from '../hooks/useViewSelection';
@@ -23,6 +26,7 @@ import { BUILT_IN_VIEWS } from '../views/built-in-views';
 import { groupTasksByDay } from '../views/group-by-day';
 import { isPeriodSelection, resolvePeriodRange } from '../views/periods';
 import { toTaskListQuery } from '../views/task-list-query';
+import { createTaskViewEditPath } from '../views/view-path';
 
 const PANEL_HEADING_ID = 'task-panel-title';
 const NO_SUBMISSION = 0;
@@ -57,7 +61,7 @@ const resolveViewTitle = ({ selection, views }: ResolveViewTitleParams): string 
  * get the view actions menu.
  */
 export function ViewTasksPage(): ReactElement {
-  const { activeSearch, clearSearch, views } = useTasksOutletContext();
+  const { activeSearch, clearSearch, reloadViews, views } = useTasksOutletContext();
   const { selection, step, viewId } = useViewSelection();
   const { settings } = useRegional();
   const isSplit = useLayout() !== LayoutScale.Mobile;
@@ -73,6 +77,13 @@ export function ViewTasksPage(): ReactElement {
     [search, selection],
   );
   const taskList = useTaskList({ query, submission });
+  const viewActions = useViewActions({
+    areaRootPath: routes.tasks.root,
+    editPath: createTaskViewEditPath(viewId),
+    reloadViews,
+    viewId,
+    views,
+  });
 
   const dayGroups = useMemo(
     () =>
@@ -80,10 +91,10 @@ export function ViewTasksPage(): ReactElement {
         ? groupTasksByDay({
             locale: settings.locale,
             range: resolvePeriodRange(selection),
-            tasks: taskList.tasks,
+            tasks: taskList.records,
           })
         : null,
-    [selection, settings.locale, taskList.tasks],
+    [selection, settings.locale, taskList.records],
   );
 
   const title = isPeriodSelection(selection) ? (
@@ -91,7 +102,8 @@ export function ViewTasksPage(): ReactElement {
   ) : (
     <Heading.H3 id={PANEL_HEADING_ID}>{resolveViewTitle({ selection, views })}</Heading.H3>
   );
-  const actions = selection.kind === ViewKind.Custom ? <ViewActions /> : null;
+  const actions = selection.kind === ViewKind.Custom ? <ViewActions {...viewActions.menu} /> : null;
+  const isDeleteConfirmationOpen = viewActions.confirmation !== null;
 
   return (
     <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
@@ -102,13 +114,19 @@ export function ViewTasksPage(): ReactElement {
         search={search}
         title={title}
       />
+      {isDeleteConfirmationOpen && <DeleteViewConfirmation {...viewActions.confirmation} />}
       <TaskList
         dayGroups={dayGroups}
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}
         isDueDateShown={selection.kind !== ViewKind.Day}
         onRetry={taskList.reload}
         state={taskList.state}
-        tasks={taskList.tasks}
+        tasks={taskList.records}
+      />
+      <LoadMoreButton
+        hasMore={taskList.hasMore}
+        nextPageState={taskList.nextPageState}
+        onLoadMore={taskList.loadMore}
       />
     </Box>
   );

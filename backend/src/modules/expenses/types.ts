@@ -1,3 +1,5 @@
+import type { Database } from '../Database';
+import type { ListCursor, ListPage } from '../common/types';
 import type { Result } from '../common/utils/result';
 
 /** Represents a signed money record: negative amounts are spent, positive ones are gained. */
@@ -44,6 +46,10 @@ export interface ExpenseSummary {
   readonly spent: number;
 }
 
+export interface ExpenseListQuery extends ExpenseFilters {
+  readonly cursor?: ListCursor;
+}
+
 /** Defines the storage-agnostic behavior exposed by the Expenses module. */
 export interface ExpensesService {
   create(input: ExpenseInput): Promise<ExpenseRecord>;
@@ -53,6 +59,11 @@ export interface ExpensesService {
   }): Promise<Result<ExpenseRecord>>;
   remove(ids: readonly string[]): Promise<void>;
   get(ids: readonly string[]): Promise<readonly ExpenseRecord[]>;
-  find(filters: ExpenseFilters): Promise<readonly ExpenseRecord[]>;
+  find(query: ExpenseListQuery): Promise<ListPage<ExpenseRecord>>;
   summarize(filters: ExpenseFilters): Promise<ExpenseSummary>;
+}
+
+export interface AttachExpenseTagsParams<TRow> {
+  readonly database: Database;
+  readonly rows: readonly TRow[];
 }

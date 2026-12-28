@@ -1,7 +1,7 @@
 import type { HttpValidationIssues } from '../../../common/api/types';
 import { normalizeTagLabel } from '../../../common/tags/normalize-tag-label';
 import { ViewType } from '../types';
-import type { ViewInput } from '../types';
+import type { RemoveViewsInput, ViewInput } from '../types';
 
 const VIEW_TYPES: ReadonlySet<string> = new Set(Object.values(ViewType));
 
@@ -18,3 +18,7 @@ export const validateViewInput = ({ tags, title, type }: ViewInput): HttpValidat
     ...(hasCanonicalTags ? {} : { tags: 'Tags must be unique, lower-case labels.' }),
   };
 };
+
+// Stops an empty delete from reaching the backend.
+export const validateRemoveViews = ({ ids }: RemoveViewsInput): HttpValidationIssues =>
+  ids.length === 0 ? { ids: 'Select at least one view.' } : {};

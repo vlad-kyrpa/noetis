@@ -1,6 +1,8 @@
+import { CacheKey } from '../../../common/api/types';
+import { LINKED_RECORD_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
 import type { TasksClient } from '../types';
-import { decodeRemovedTaskIds, decodeTask, decodeTaskList } from './decoders';
+import { decodeRemovedTaskIds, decodeTask, decodeTaskPage } from './decoders';
 import { toTaskHttpQuery } from './task-list-http-query';
 import { validateRemoveTasks, validateTaskInput } from './validators';
 
@@ -13,16 +15,26 @@ const createTasksClient = (client: BackendClient): TasksClient => ({
   create: (input) =>
     client.post({
       body: input,
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeTask,
       path: TASKS_ROOT,
       validator: validateTaskInput,
     }),
-  get: (id) => client.get({ decode: decodeTask, path: encodeURIComponent(id) }),
-  list: (query) =>
-    client.get({ decode: decodeTaskList, path: TASKS_ROOT, query: toTaskHttpQuery(query) }),
+  // Reads one task for its details page.
+  get: (id) =>
+    client.get({ cacheKey: CacheKey.Tasks, decode: decodeTask, path: encodeURIComponent(id) }),
+  // Reads one page of tasks; the cursor continues a previous page.
+  list: ({ cursor, query }) =>
+    client.get({
+      cacheKey: CacheKey.Tasks,
+      decode: decodeTaskPage,
+      path: TASKS_ROOT,
+      query: { ...toTaskHttpQuery(query), cursor },
+    }),
   remove: (ids) =>
     client.delete({
       body: { ids },
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeRemovedTaskIds,
       path: TASKS_ROOT,
       validator: validateRemoveTasks,
@@ -30,6 +42,7 @@ const createTasksClient = (client: BackendClient): TasksClient => ({
   update: ({ id, input }) =>
     client.put({
       body: input,
+      clearCacheKeys: LINKED_RECORD_CACHE_KEYS,
       decode: decodeTask,
       path: encodeURIComponent(id),
       validator: validateTaskInput,

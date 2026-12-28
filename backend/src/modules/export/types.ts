@@ -51,12 +51,3 @@ export type ExportPageLoaders = {
     ExportRecordByCollection[TCollection]
   >;
 };
-
-/** Associates a related value with the record that owns it, as read from a link table. */
-export interface OwnedValue {
-  readonly ownerId: string;
-  readonly value: string;
-}
-
-/** Related values grouped by the identifier of the record that owns them. */
-export type ValuesByOwner = ReadonlyMap<string, readonly string[]>;
