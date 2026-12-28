@@ -7,7 +7,6 @@ import { useTasksOutletContext } from '../hooks/useTasksOutletContext';
 import { isBuiltInViewId } from '../views/built-in-views';
 import { createTaskViewPath } from '../views/view-path';
 
-// Only mounted under `views/:viewId/edit`, so a missing param means the route table is broken.
 const MISSING_VIEW_ID = '';
 
 /** Mounts the shared edit view page for tasks: saving reloads the list and opens the view. */

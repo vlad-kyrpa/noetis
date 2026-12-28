@@ -20,7 +20,6 @@ const createRecordingClient = (sentReads: SentRead[]): BackendClient => {
 
   return {
     delete: refuse,
-    // Records the read, then fails, because no answer is needed.
     get: async <Value>({ cacheKey, query }: BackendGetParams<Value>): BackendResult<Value> => {
       sentReads.push({ cacheKey, query });
       return fail({ kind: ApiFailureKind.Network });

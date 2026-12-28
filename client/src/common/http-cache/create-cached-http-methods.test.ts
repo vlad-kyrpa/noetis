@@ -14,7 +14,6 @@ type Answer = () => Promise<HttpRequestResult>;
 
 interface FakeBackend {
   readonly methods: HttpMethods;
-  // Every request that reached the fake server, as "VERB path".
   readonly sentRequests: string[];
 }
 
@@ -59,13 +58,9 @@ const createFakeBackend = (answer: Answer): FakeBackend => {
 
   return {
     methods: {
-      // Each verb is logged by name, so tests can tell reads from writes.
       delete: ({ path }) => recordRequest(`DELETE ${path}`),
-      // The fake never answers a GET with a validation failure.
       get: ({ path }) => recordRequest(`GET ${path}`) as Promise<HttpResponseResult>,
-      // Logged as a write.
       post: ({ path }) => recordRequest(`POST ${path}`),
-      // Logged as a write.
       put: ({ path }) => recordRequest(`PUT ${path}`),
     },
     sentRequests,
@@ -90,7 +85,6 @@ const createDeferred = (): Deferred => {
 
   return {
     answer,
-    // Releases the answer to whoever is waiting for it.
     resolve: (result) => resolvers.forEach((resolve) => resolve(result)),
   };
 };
@@ -233,11 +227,9 @@ test('the backend client forwards cache options and still retries after a refres
   );
   const tokens = { current: 'stale' };
   const client = createBackendClientFactory({
-    // Reads the latest token, as the real session does.
     accessTokenFactory: () => tokens.current,
     baseUrl: '/api',
     methods,
-    // Rotates the token, so the retry can succeed.
     refreshTokenFactory: async () => {
       tokens.current = 'fresh';
 
@@ -248,7 +240,6 @@ test('the backend client forwards cache options and still retries after a refres
   const listTasks = (): ReturnType<typeof client.get<string>> =>
     client.get({
       cacheKey: CacheKey.Tasks,
-      // Accepts only the text this fake server sends.
       decode: (value) => (typeof value === 'string' ? value : undefined),
       path: '',
     });
@@ -257,7 +248,6 @@ test('the backend client forwards cache options and still retries after a refres
   assert.deepEqual(await listTasks(), ok('first'));
   await client.delete({
     clearCacheKeys: [CacheKey.Tasks],
-    // The answer to the delete does not matter here.
     decode: (value) => value,
     path: '',
   });

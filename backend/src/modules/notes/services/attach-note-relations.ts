@@ -5,7 +5,8 @@ import type { AttachNoteRelationsParams, NoteSummary } from '../types';
 
 /**
  * Adds the relation fields shared by complete notes and collection summaries, in three queries
- * whatever the number of notes.
+ * whatever the number of notes. Takes at most 100 of them, the D1 limit of bound parameters, so
+ * list pages stay below it.
  */
 export const attachNoteRelations = async <TRow extends { readonly id: string }>({
   database,

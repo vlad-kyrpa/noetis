@@ -23,7 +23,6 @@ const TITLE_FIELD_ID = 'view-title-field';
 const TAGS_FIELD_ID = 'view-tags';
 const TYPE_PICKER_LABEL_ID = 'view-type-label';
 const TAGS_PLACEHOLDER = 'work, urgent';
-// The picker only makes sense when the owning area allows more than one type.
 const MIN_TYPES_FOR_PICKER = 2;
 
 // Renders the fields shared by the create and edit view forms. The type picker appears only for

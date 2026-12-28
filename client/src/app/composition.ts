@@ -34,7 +34,6 @@ const responseCache = createResponseCache({
 // A token rotation keeps the same user, so what is cached stays valid.
 const keepResponseCache = (): void => undefined;
 
-// Cached responses belong to one user, so every change of who is signed in drops them.
 const SESSION_EVENT_TO_CACHE_ACTION: Readonly<Record<SessionEvent, () => void>> = {
   [SessionEvent.SignedIn]: responseCache.clearAll,
   [SessionEvent.Refreshed]: keepResponseCache,
@@ -46,7 +45,9 @@ authSession.subscribe((event) => SESSION_EVENT_TO_CACHE_ACTION[event]());
 
 // Another tab can switch accounts through the shared token storage without any session event
 // here; browsers report only other tabs' changes through `storage`.
-window.addEventListener('storage', () => responseCache.clearAll());
+const clearCacheAfterOtherTabChange = (): void => responseCache.clearAll();
+
+window.addEventListener('storage', clearCacheAfterOtherTabChange);
 
 // Every feature client is built from this factory, so all of them share the session's
 // token injection and single-flight refresh.

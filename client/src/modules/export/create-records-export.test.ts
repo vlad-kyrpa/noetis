@@ -11,7 +11,6 @@ import type { ExportClient, ExportPage, ListExportPageParams } from './types';
 const EXPORTED_AT = '2026-12-29T10:00:00.000Z';
 const OFFLINE: ApiFailure = { kind: ApiFailureKind.Network };
 
-// Scripts the pages of each collection; a page's cursor is its position in the list.
 type ScriptedPages = Readonly<Record<ExportCollection, readonly (readonly unknown[])[]>>;
 
 const SCRIPTED_PAGES: ScriptedPages = {
@@ -28,22 +27,20 @@ const SCRIPTED_PAGES: ScriptedPages = {
 
 interface FakeExportClient {
   readonly client: ExportClient;
-  // Every requested page, in request order.
   readonly requestedPages: readonly ListExportPageParams[];
-  // How many requests were unanswered at the moment each one started.
-  readonly overlapCounts: readonly number[];
+  readonly unansweredCountsAtStart: readonly number[];
 }
 
 // Serves the scripted pages late, so overlapping requests would be observed.
 const createFakeExportClient = (failingPage?: ListExportPageParams): FakeExportClient => {
   const requestedPages: ListExportPageParams[] = [];
-  const overlapCounts: number[] = [];
+  const unansweredCountsAtStart: number[] = [];
   const pendingRequests = new Set<ListExportPageParams>();
 
   // Records the request, then answers with its page or the configured failure.
   const list: ExportClient['list'] = async ({ collection, cursor }) => {
     const requestedPage = { collection, cursor };
-    overlapCounts.push(pendingRequests.size);
+    unansweredCountsAtStart.push(pendingRequests.size);
     requestedPages.push(requestedPage);
     pendingRequests.add(requestedPage);
     await waitForPendingWork();
@@ -63,7 +60,7 @@ const createFakeExportClient = (failingPage?: ListExportPageParams): FakeExportC
     return ok(exportPage);
   };
 
-  return { client: { list }, requestedPages, overlapCounts };
+  return { client: { list }, requestedPages, unansweredCountsAtStart };
 };
 
 const ALL_REQUESTED_PAGES: readonly ListExportPageParams[] = [
@@ -75,6 +72,17 @@ const ALL_REQUESTED_PAGES: readonly ListExportPageParams[] = [
   { collection: ExportCollection.Expenses, cursor: undefined },
   { collection: ExportCollection.Views, cursor: undefined },
   { collection: ExportCollection.Tags, cursor: undefined },
+];
+
+const FIRST_PAGE_INDEX = 0;
+const LATER_PAGE_INDEX = 4;
+const MIDWAY_FIRST_PAGE_INDEX = 5;
+const LAST_PAGE_INDEX = ALL_REQUESTED_PAGES.length - 1;
+const FAILING_PAGE_INDEXES = [
+  FIRST_PAGE_INDEX,
+  LATER_PAGE_INDEX,
+  MIDWAY_FIRST_PAGE_INDEX,
+  LAST_PAGE_INDEX,
 ];
 
 /** A backup must hold every page of every collection, unaltered and in server order. */
@@ -100,11 +108,11 @@ test('createRecordsExport joins the pages of every collection and keeps records 
 
 /** Parallel requests would spend the Worker's free-plan limits all at once. */
 test('createRecordsExport keeps only one request in flight', async () => {
-  const { client, overlapCounts } = createFakeExportClient();
+  const { client, unansweredCountsAtStart } = createFakeExportClient();
   await createRecordsExport({ client, exportedAt: EXPORTED_AT });
 
   assert.deepEqual(
-    overlapCounts,
+    unansweredCountsAtStart,
     ALL_REQUESTED_PAGES.map(() => 0),
   );
 });
@@ -112,8 +120,7 @@ test('createRecordsExport keeps only one request in flight', async () => {
 /** A partial backup looks complete to its owner, so any failed page must abort the export. */
 test('createRecordsExport returns the failure and requests nothing further', async () => {
   await Promise.all(
-    // Fails the very first page, a later page, a first page midway and the very last page.
-    [0, 4, 5, 7].map(async (failingIndex) => {
+    FAILING_PAGE_INDEXES.map(async (failingIndex) => {
       const { client, requestedPages } = createFakeExportClient(ALL_REQUESTED_PAGES[failingIndex]);
       const exportResult = await createRecordsExport({ client, exportedAt: EXPORTED_AT });
 

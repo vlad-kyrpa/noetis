@@ -7,7 +7,6 @@ import { useNotesOutletContext } from '../hooks/useNotesOutletContext';
 import { isNoteBuiltInViewId } from '../views/built-in-views';
 import { createNoteViewPath } from '../views/note-path';
 
-// Only mounted under `views/:viewId/edit`, so a missing param means the route table is broken.
 const MISSING_VIEW_ID = '';
 
 /** Mounts the shared edit view page for notes: saving reloads the list and opens the view. */

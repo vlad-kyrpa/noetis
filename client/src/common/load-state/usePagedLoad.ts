@@ -12,12 +12,13 @@ import { LoadState, NextPageState } from './types';
 import type { IdentifiedRecord, LoadedPages, PagedLoadState, UsePagedLoadParams } from './types';
 import { useQueryLoad } from './useQueryLoad';
 
-// One stable object, so an idle or failed list never looks like a new first page.
 const EMPTY_PAGE: RecordPage<never> = { nextCursor: null, records: [] };
 
 /**
  * Loads a list page by page. The first page follows the query, submission and reload; further
- * pages are added on `loadMore` and discarded as soon as a new first page replaces theirs.
+ * pages are added on `loadMore`, however often it is called, and discarded as soon as a new
+ * first page replaces theirs. `state` describes the first page only.
+ * Callers memoize `load` and `query`, or every render refetches; a `null` query stays idle.
  * Side effects: requests a page through `load`.
  */
 export function usePagedLoad<Query, ListedRecord extends IdentifiedRecord>({
@@ -41,7 +42,6 @@ export function usePagedLoad<Query, ListedRecord extends IdentifiedRecord>({
   });
   const [extendedPages, setExtendedPages] = useState<LoadedPages<ListedRecord> | null>(null);
   const loadedPages = readLoadedPages({ firstPage, loadedPages: extendedPages });
-  // The request is driven by state, so repeated calls of `loadMore` still send it only once.
   const isNextPagePending =
     state === LoadState.Ready && loadedPages.nextPageState === NextPageState.Loading;
   const pendingCursor = isNextPagePending ? loadedPages.nextCursor : null;
@@ -54,7 +54,6 @@ export function usePagedLoad<Query, ListedRecord extends IdentifiedRecord>({
     const loadController = new AbortController();
 
     void deliverUnlessAborted({
-      // Merges into the latest state, so an outdated page can never replace a newer list.
       deliver: (loadResult) =>
         setExtendedPages((current) =>
           applyNextPage({

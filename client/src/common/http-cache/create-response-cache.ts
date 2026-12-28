@@ -10,7 +10,6 @@ interface CacheEntry {
 
 interface CacheBucket {
   readonly entries: Map<string, CacheEntry>;
-  // Advances on every clear, so requests started earlier cannot store stale responses.
   generation: number;
 }
 

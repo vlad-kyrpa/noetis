@@ -58,14 +58,12 @@ export interface RecordLoadSnapshot<LoadedRecord> {
   readonly state: LoadState;
 }
 
-// Lifecycle of the page after the ones shown; it never disturbs the records already there.
 export enum NextPageState {
   Idle,
   Loading,
   Failed,
 }
 
-// The records shown so far, tied to the first page they extend.
 export interface LoadedPages<ListedRecord> {
   readonly firstPage: RecordPage<ListedRecord>;
   readonly nextCursor: string | null;
@@ -88,11 +86,8 @@ export interface PagedView<ListedRecord> {
 }
 
 export interface PagedLoadState<ListedRecord> extends PagedView<ListedRecord> {
-  // Also retries a failed next page; calling it again while loading does nothing.
   readonly loadMore: () => void;
-  // Starts over from the first page.
   readonly reload: () => void;
-  // Describes the first page only.
   readonly state: LoadState;
 }
 
@@ -107,7 +102,6 @@ export interface ReadLoadedPagesParams<ListedRecord> {
 }
 
 export interface ApplyNextPageParams<ListedRecord> extends ReadLoadedPagesParams<ListedRecord> {
-  // The cursor the response was requested with.
   readonly cursor: string;
   readonly loadResult: Result<RecordPage<ListedRecord>, ApiFailure>;
 }

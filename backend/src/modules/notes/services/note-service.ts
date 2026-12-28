@@ -5,6 +5,7 @@ import { noteLinks, noteTags, noteTasks, notes, tasks } from '../../../database/
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
 import {
+  EMPTY_LIST_PAGE,
   LIST_QUERY_LIMIT,
   createCursorCondition,
   createListOrder,
@@ -110,7 +111,6 @@ const hydrateNote = async (params: {
 
 /** The saved-view type whose tags may scope a note search. */
 const NOTE_VIEW_TYPE: ViewType = 'note';
-/** Most recently changed notes come first. */
 const NOTE_LIST_ORDER = { sortColumn: notes.updatedAt, idColumn: notes.id };
 
 /** Merges the single `tag` filter into the `tags` list, so both mean "carries this label". */
@@ -199,7 +199,7 @@ export const noteServiceFactory = (params: {
 
     // Reads one bounded page, so a long history never exceeds the query limits.
     find: async ({ cursor, ...filters }) => {
-      const requiredTagIds = await resolveRequiredTagIds({
+      const requiredTagIdsResult = await resolveRequiredTagIds({
         database,
         directTagIds: [],
         labels: collectFilterLabels(filters),
@@ -207,7 +207,7 @@ export const noteServiceFactory = (params: {
         viewId: filters.viewId,
         viewType: NOTE_VIEW_TYPE,
       });
-      if (requiredTagIds === null) return { records: [], nextCursor: null };
+      if (!requiredTagIdsResult.ok) return EMPTY_LIST_PAGE;
       const conditions = [
         eq(notes.userId, userId),
         hasAllTagsCondition({
@@ -215,7 +215,7 @@ export const noteServiceFactory = (params: {
           linkTable: noteTags,
           linkTagColumn: noteTags.tagId,
           recordIdColumn: notes.id,
-          tagIds: requiredTagIds,
+          tagIds: requiredTagIdsResult.value,
         }),
         containsCondition({ column: notes.title, fragment: filters.title }),
         containsCondition({ column: notes.body, fragment: filters.body }),
@@ -238,7 +238,6 @@ export const noteServiceFactory = (params: {
 
       const { pageRows, nextCursor } = sliceListPage({
         rows,
-        // The cursor must continue from the column the list is ordered by: when the note changed.
         readSortTime: (row) => row.updatedAt,
       });
       return { records: await attachNoteRelations({ database, rows: pageRows }), nextCursor };

@@ -16,6 +16,7 @@ import './DeleteViewConfirmation.css';
 const QUESTION_ID = 'delete-view-question';
 
 // Asks before a view is deleted, inside the view's own panel; a failure stays here for a retry.
+// Cancel, the safe choice, takes the focus the closed menu left behind.
 export function DeleteViewConfirmation({
   failureMessage,
   isDeleting,
@@ -40,7 +41,6 @@ export function DeleteViewConfirmation({
         Delete the view “{viewTitle}”? Its records are kept; only the view is removed.
       </Text>
       <Inline gap={Space.S3} justify={Justify.End}>
-        {/* Takes the focus the closed menu left behind, on the safe choice. */}
         <Button
           autoFocus
           disabled={isDeleting}

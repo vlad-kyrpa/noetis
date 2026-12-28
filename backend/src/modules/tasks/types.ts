@@ -47,9 +47,7 @@ export interface TaskFilters {
   readonly status?: TaskStatus;
 }
 
-/** Defines one list request: the filters plus the position to continue after. */
 export interface TaskListQuery extends TaskFilters {
-  /** Absent for the first page. */
   readonly cursor?: ListCursor;
 }
 
@@ -71,7 +69,6 @@ export interface TasksService {
 }
 import type { Result } from '../common/utils/result';
 
-/** Names the stored tasks to complete; at most 100, the D1 limit of bound parameters. */
 export interface AttachTaskRelationsParams<TRow> {
   readonly database: Database;
   readonly rows: readonly TRow[];

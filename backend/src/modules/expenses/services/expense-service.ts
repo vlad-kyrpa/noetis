@@ -4,12 +4,14 @@ import { expenseTags, expenses } from '../../../database/schema';
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
 import {
+  EMPTY_LIST_PAGE,
   LIST_QUERY_LIMIT,
   createCursorCondition,
   createListOrder,
   sliceListPage,
 } from '../../common/utils/list-pagination';
 import { failure, success } from '../../common/utils/result';
+import type { Result } from '../../common/utils/result';
 import { hasAllTagsCondition } from '../../tags/services/has-all-tags-condition';
 import { resolveRequiredTagIds } from '../../tags/services/required-tag-ids';
 import { resolveTags } from '../../tags/services/resolve-tags';
@@ -19,7 +21,6 @@ import { attachExpenseTags } from './attach-expense-tags';
 
 /** The saved-view type whose tags may scope an expense search. */
 const EXPENSE_VIEW_TYPE: ViewType = 'expense';
-/** Records are ordered by when the money moved, newest first. */
 const EXPENSE_LIST_ORDER = { sortColumn: expenses.createdAt, idColumn: expenses.id };
 
 /** What a filter set that cannot match anything sums to. */
@@ -73,15 +74,15 @@ const hydrateExpense = async (params: {
 
 /**
  * Turns filters into SQL conditions shared by the list and the summary, so both always describe
- * the same records; `null` means a requested tag or view cannot match anything.
+ * the same records; it fails when a requested tag or view cannot match anything.
  */
 const resolveFilterConditions = async (params: {
   readonly database: Database;
   readonly filters: ExpenseFilters;
   readonly userId: string;
-}): Promise<readonly SQL[] | null> => {
+}): Promise<Result<readonly SQL[]>> => {
   const { database, filters, userId } = params;
-  const requiredTagIds = await resolveRequiredTagIds({
+  const requiredTagIdsResult = await resolveRequiredTagIds({
     database,
     directTagIds: [],
     labels: filters.tags,
@@ -89,15 +90,15 @@ const resolveFilterConditions = async (params: {
     viewId: filters.viewId,
     viewType: EXPENSE_VIEW_TYPE,
   });
-  if (requiredTagIds === null) return null;
-  return [
+  if (!requiredTagIdsResult.ok) return requiredTagIdsResult;
+  const conditions = [
     eq(expenses.userId, userId),
     hasAllTagsCondition({
       linkRecordColumn: expenseTags.expenseId,
       linkTable: expenseTags,
       linkTagColumn: expenseTags.tagId,
       recordIdColumn: expenses.id,
-      tagIds: requiredTagIds,
+      tagIds: requiredTagIdsResult.value,
     }),
     filters.from === undefined ? undefined : gte(expenses.createdAt, filters.from),
     filters.to === undefined ? undefined : lte(expenses.createdAt, filters.to),
@@ -105,6 +106,7 @@ const resolveFilterConditions = async (params: {
       ? undefined
       : like(sql`lower(${expenses.description})`, `%${filters.text.toLowerCase()}%`),
   ].filter((condition) => condition !== undefined);
+  return success(conditions);
 };
 
 /** Builds the documented Expenses service on top of the D1 database abstraction. */
@@ -164,25 +166,26 @@ export const expenseServiceFactory = (params: {
 
     // Reads one bounded page, so a long history never exceeds the query limits.
     find: async ({ cursor, ...filters }) => {
-      const conditions = await resolveFilterConditions({ database, filters, userId });
-      if (conditions === null) return { records: [], nextCursor: null };
+      const conditionsResult = await resolveFilterConditions({ database, filters, userId });
+      if (!conditionsResult.ok) return EMPTY_LIST_PAGE;
       const rows = await database
         .select()
         .from(expenses)
-        .where(and(...conditions, createCursorCondition({ ...EXPENSE_LIST_ORDER, cursor })))
+        .where(
+          and(...conditionsResult.value, createCursorCondition({ ...EXPENSE_LIST_ORDER, cursor })),
+        )
         .orderBy(...createListOrder(EXPENSE_LIST_ORDER))
         .limit(LIST_QUERY_LIMIT);
       const { pageRows, nextCursor } = sliceListPage({
         rows,
-        // The cursor must continue from the column the list is ordered by: when the money moved.
         readSortTime: (row) => row.createdAt,
       });
       return { records: await attachExpenseTags({ database, rows: pageRows }), nextCursor };
     },
 
     summarize: async (filters) => {
-      const conditions = await resolveFilterConditions({ database, filters, userId });
-      if (conditions === null) return EMPTY_SUMMARY;
+      const conditionsResult = await resolveFilterConditions({ database, filters, userId });
+      if (!conditionsResult.ok) return EMPTY_SUMMARY;
       // Totals are computed by the database, so the balance never depends on what a page loaded.
       const totals = await database
         .select({
@@ -191,7 +194,7 @@ export const expenseServiceFactory = (params: {
           spent: sql<number>`coalesce(sum(case when ${expenses.amount} < 0 then -${expenses.amount} else 0 end), 0)`,
         })
         .from(expenses)
-        .where(and(...conditions))
+        .where(and(...conditionsResult.value))
         .get();
       const { count = 0, gained = 0, spent = 0 } = totals ?? {};
       return { balance: gained - spent, count, gained, spent };

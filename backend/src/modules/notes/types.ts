@@ -50,9 +50,7 @@ export interface NoteFilters {
   readonly viewId?: string;
 }
 
-/** Defines one list request: the filters plus the position to continue after. */
 export interface NoteListQuery extends NoteFilters {
-  /** Absent for the first page. */
   readonly cursor?: ListCursor;
 }
 
@@ -66,7 +64,6 @@ export interface NotesService {
 }
 import type { Result } from '../common/utils/result';
 
-/** Names the stored notes to complete; at most 100, the D1 limit of bound parameters. */
 export interface AttachNoteRelationsParams<TRow> {
   readonly database: Database;
   readonly rows: readonly TRow[];

@@ -9,7 +9,6 @@ const EXPENSES_MODULE_PATH = '/expenses';
 const EXPENSES_ROOT = '';
 // Static path, registered before `/:id` on the backend.
 const SUMMARY_PATH = 'summary';
-// Expenses link to no other records, so their mutations only affect their own reads.
 const CHANGED_CACHE_KEYS: readonly CacheKey[] = [CacheKey.Expenses];
 
 // Binds expense endpoints to a pre-authorised backend client; tokens and parsing live there.

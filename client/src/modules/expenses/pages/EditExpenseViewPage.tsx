@@ -7,7 +7,6 @@ import { useExpensesOutletContext } from '../hooks/useExpensesOutletContext';
 import { isExpenseBuiltInViewId } from '../views/periods';
 import { createExpenseViewPath } from '../views/expense-path';
 
-// Only mounted under `views/:viewId/edit`, so a missing param means the route table is broken.
 const MISSING_VIEW_ID = '';
 
 /** Mounts the shared edit view page for expenses: saving reloads the list and opens the view. */
