@@ -1,3 +1,4 @@
+import type { ListPageParams, RecordPage } from '../../common/api/types';
 import type { BackendResult } from '../../common/backend-client/types';
 import type { LoadState } from '../../common/load-state/types';
 import type { ActiveSearch } from '../../common/search/types';
@@ -80,14 +81,8 @@ export interface UpdateNoteParams {
 export interface NotesClient {
   create: (input: NoteInput) => BackendResult<Note>;
   get: (id: NoteId) => BackendResult<Note>;
-  list: (query: NoteListQuery) => BackendResult<readonly NoteSummary[]>;
+  list: (params: ListPageParams<NoteListQuery>) => BackendResult<RecordPage<NoteSummary>>;
   update: (params: UpdateNoteParams) => BackendResult<Note>;
-}
-
-export interface NoteListState {
-  readonly notes: readonly NoteSummary[];
-  readonly reload: () => void;
-  readonly state: LoadState;
 }
 
 export interface UseNoteListParams {

@@ -1,5 +1,5 @@
-import { decodeListOf, isRecord, isStringArray } from '../../../common/api/decoders';
-import type { Decoder } from '../../../common/api/types';
+import { decodePageOf, isRecord, isStringArray } from '../../../common/api/decoders';
+import type { Decoder, RecordPage } from '../../../common/api/types';
 import type { Note, NoteSummary } from '../types';
 
 /** Accepts a listed note only when every field has its wire type, so rows never see partial data. */
@@ -30,6 +30,6 @@ export const decodeNote: Decoder<Note> = (value) => {
   return summary !== undefined && typeof body === 'string' ? { ...summary, body } : undefined;
 };
 
-/** Accepts a note list only when every row decodes; one bad row rejects the whole list. */
-export const decodeNoteSummaryList: Decoder<readonly NoteSummary[]> =
-  decodeListOf(decodeNoteSummary);
+/** Accepts a page only when every row decodes; one bad row rejects the whole page. */
+export const decodeNoteSummaryPage: Decoder<RecordPage<NoteSummary>> =
+  decodePageOf(decodeNoteSummary);

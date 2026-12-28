@@ -1,12 +1,8 @@
-import { useCallback } from 'react';
-import type { BackendResult } from '../../../common/backend-client/types';
 import { useModuleClient } from '../../../common/backend-client/useModuleClient';
-import type { QueryLoadState } from '../../../common/load-state/types';
-import { useQueryLoad } from '../../../common/load-state/useQueryLoad';
+import type { PagedLoadState } from '../../../common/load-state/types';
+import { usePagedLoad } from '../../../common/load-state/usePagedLoad';
 import { expensesClientModule } from '../api/expenses-client';
 import type { ExpenseListQuery, ExpenseRecord } from '../types';
-
-const NO_EXPENSES: readonly ExpenseRecord[] = [];
 
 interface UseExpenseListParams {
   // `null` means nothing to fetch yet; callers memoize it.
@@ -14,17 +10,12 @@ interface UseExpenseListParams {
   readonly submission: number;
 }
 
-/** Loads the records one view or search shows, newest first. */
+/** Loads the records one view or search shows, newest first and page by page. */
 export function useExpenseList({
   query,
   submission,
-}: UseExpenseListParams): QueryLoadState<readonly ExpenseRecord[]> {
+}: UseExpenseListParams): PagedLoadState<ExpenseRecord> {
   const expensesClient = useModuleClient(expensesClientModule);
-  const loadExpenses = useCallback(
-    (listQuery: ExpenseListQuery): BackendResult<readonly ExpenseRecord[]> =>
-      expensesClient.list(listQuery),
-    [expensesClient],
-  );
 
-  return useQueryLoad({ emptyValue: NO_EXPENSES, load: loadExpenses, query, submission });
+  return usePagedLoad({ load: expensesClient.list, query, submission });
 }

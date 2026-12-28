@@ -17,7 +17,7 @@ Operations
 - update - Change note content, tags, or links while preserving its identity.
 - remove(ids[]) - Delete one or more notes by identifier and clean up references where needed.
 - get(ids[]) - Retrieve complete note data for one or more identifiers.
-- find(filters) - Return notes that match the supplied filters.
+- find(filters, cursor) - Return notes that match the supplied filters. Returns one page of 50 as `{ records, nextCursor }`; see `docs/client.md`, "Paged lists".
   - filters
     - Every filter present combines with AND.
     - tags - `tags=a,b`: the note must carry **all** of these full labels; an unknown label returns `[]`.

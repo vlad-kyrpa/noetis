@@ -1,3 +1,4 @@
+import type { ListCursor, ListPage } from '../common/types';
 /** Limits task lifecycle state to the values described by the domain. */
 export type TaskStatus = 'undone' | 'inProgress' | 'done';
 
@@ -45,13 +46,19 @@ export interface TaskFilters {
   readonly status?: TaskStatus;
 }
 
+/** Defines one list request: the filters plus the position to continue after. */
+export interface TaskListQuery extends TaskFilters {
+  /** Absent for the first page. */
+  readonly cursor?: ListCursor;
+}
+
 /** Defines the storage-agnostic behavior exposed by the Tasks module. */
 export interface TasksService {
   create(input: TaskInput): Promise<Task>;
   update(params: { readonly id: string; readonly input: TaskInput }): Promise<Result<Task>>;
   remove(ids: readonly string[]): Promise<void>;
   get(ids: readonly string[]): Promise<readonly Task[]>;
-  find(filters: TaskFilters): Promise<readonly Task[]>;
+  find(query: TaskListQuery): Promise<ListPage<Task>>;
   findNoteByTitleAndLink(params: {
     readonly taskId: string;
     readonly title: string;

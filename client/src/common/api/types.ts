@@ -105,6 +105,18 @@ export type ApiFailure =
 
 export type Decoder<Value> = (value: unknown) => Value | undefined;
 
+// One page of a list endpoint; a `null` cursor means there are no further records.
+export interface RecordPage<Value> {
+  readonly nextCursor: string | null;
+  readonly records: readonly Value[];
+}
+
+// Names which page of a list to read; without a cursor it is the first one.
+export interface ListPageParams<Query> {
+  readonly cursor?: string;
+  readonly query: Query;
+}
+
 export enum HttpMethod {
   Delete = 'DELETE',
   Get = 'GET',

@@ -1,17 +1,26 @@
-import { and, desc, eq, gte, inArray, isNotNull, like, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, like, lte, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { notes, tags, taskLinks, taskNotes, taskTags, tasks } from '../../../database/schema';
+import { notes, taskLinks, taskNotes, taskTags, tasks } from '../../../database/schema';
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
+import {
+  LIST_QUERY_LIMIT,
+  createCursorCondition,
+  createListOrder,
+  sliceListPage,
+} from '../../common/utils/list-pagination';
 import { failure, success } from '../../common/utils/result';
 import { hasAllTagsCondition } from '../../tags/services/has-all-tags-condition';
 import { resolveRequiredTagIds } from '../../tags/services/required-tag-ids';
 import { resolveTags } from '../../tags/services/resolve-tags';
 import type { ViewType } from '../../views/types';
-import type { Task, TaskFilters, TaskInput, TasksService } from '../types';
+import type { Task, TaskInput, TasksService } from '../types';
+import { attachTaskRelations } from './attach-task-relations';
 
 /** The saved-view type whose tags may scope a task search. */
 const TASK_VIEW_TYPE: ViewType = 'task';
+/** Most recently changed tasks come first. */
+const TASK_LIST_ORDER = { sortColumn: tasks.updatedAt, idColumn: tasks.id };
 
 /** Replaces the task's tag links after resolving labels to the user's tag records. */
 const replaceTags = async (params: {
@@ -103,30 +112,14 @@ const replaceRelations = async (params: {
   ]);
 };
 
-/** Hydrates stored task content with its documented relation fields. */
+/** Completes one stored task with its documented relation fields. */
 const hydrateTask = async (params: {
   readonly database: Database;
   readonly task: typeof tasks.$inferSelect;
 }): Promise<Task> => {
-  const { database, task } = params;
-  const [tagRecords, linkedTasks, linkedNotes] = await Promise.all([
-    database
-      .select({ label: tags.label })
-      .from(taskTags)
-      .innerJoin(tags, eq(taskTags.tagId, tags.id))
-      .where(eq(taskTags.taskId, task.id)),
-    database
-      .select({ id: taskLinks.linkedTaskId })
-      .from(taskLinks)
-      .where(eq(taskLinks.taskId, task.id)),
-    database.select({ id: taskNotes.noteId }).from(taskNotes).where(eq(taskNotes.taskId, task.id)),
-  ]);
-  return {
-    ...task,
-    tags: tagRecords.map((item) => item.label),
-    linkedTaskIds: linkedTasks.map((item) => item.id),
-    linkedNoteIds: linkedNotes.map((item) => item.id),
-  };
+  const [hydrated] = await attachTaskRelations({ database: params.database, rows: [params.task] });
+  if (hydrated === undefined) throw new Error('Task relations were not attached');
+  return hydrated;
 };
 
 /** Maps the `dueTo` filter to its condition: exact day, any defined date, or none. */
@@ -187,15 +180,14 @@ export const taskServiceFactory = (params: {
       await database.delete(tasks).where(and(eq(tasks.userId, userId), inArray(tasks.id, ids)));
     },
     get: async (ids) =>
-      Promise.all(
-        (
-          await database
-            .select()
-            .from(tasks)
-            .where(and(eq(tasks.userId, userId), inArray(tasks.id, ids)))
-        ).map((task) => hydrateTask({ database, task })),
-      ),
-    find: async (filters: TaskFilters) => {
+      attachTaskRelations({
+        database,
+        rows: await database
+          .select()
+          .from(tasks)
+          .where(and(eq(tasks.userId, userId), inArray(tasks.id, ids))),
+      }),
+    find: async ({ cursor, ...filters }) => {
       const requiredTagIds = await resolveRequiredTagIds({
         database,
         directTagIds: filters.tagId === undefined ? [] : [filters.tagId],
@@ -204,7 +196,7 @@ export const taskServiceFactory = (params: {
         viewId: filters.viewId,
         viewType: TASK_VIEW_TYPE,
       });
-      if (requiredTagIds === null) return [];
+      if (requiredTagIds === null) return { records: [], nextCursor: null };
       // ISO dates compare correctly as strings, so ranges need no date parsing.
       const conditions = [
         eq(tasks.userId, userId),
@@ -222,13 +214,19 @@ export const taskServiceFactory = (params: {
         dueToCondition(filters.dueTo),
         filters.dueFrom === undefined ? undefined : gte(tasks.dueTo, filters.dueFrom),
         filters.dueUntil === undefined ? undefined : lte(tasks.dueTo, filters.dueUntil),
+        createCursorCondition({ ...TASK_LIST_ORDER, cursor }),
       ].filter((condition) => condition !== undefined);
       const rows = await database
         .select()
         .from(tasks)
         .where(and(...conditions))
-        .orderBy(desc(tasks.updatedAt));
-      return Promise.all(rows.map((task) => hydrateTask({ database, task })));
+        .orderBy(...createListOrder(TASK_LIST_ORDER))
+        .limit(LIST_QUERY_LIMIT);
+      const { pageRows, nextCursor } = sliceListPage({
+        rows,
+        readSortTime: (row) => row.updatedAt,
+      });
+      return { records: await attachTaskRelations({ database, rows: pageRows }), nextCursor };
     },
     findNoteByTitleAndLink: async ({ taskId, title }) => {
       const [source, note] = await Promise.all([

@@ -1,3 +1,4 @@
+import type { ListPageParams, RecordPage } from '../../common/api/types';
 import type { BackendResult } from '../../common/backend-client/types';
 import type { LoadState } from '../../common/load-state/types';
 import type { DateRange, IsoDate, PeriodDirection, Weekday } from '../../common/regional/types';
@@ -117,21 +118,6 @@ export interface UseTaskListParams {
   readonly submission: number;
 }
 
-export interface TaskListState {
-  readonly reload: () => void;
-  readonly state: LoadState;
-  readonly tasks: readonly Task[];
-}
-
-// One finished load, tagged with the request it answers so stale results are never shown.
-export interface TaskListSnapshot {
-  readonly generation: number;
-  readonly query: TaskListQuery | null;
-  readonly state: LoadState;
-  readonly submission: number;
-  readonly tasks: readonly Task[];
-}
-
 export interface ViewSelectionState {
   readonly selection: ViewSelection;
   readonly step: (direction: PeriodDirection) => void;
@@ -176,7 +162,7 @@ export interface MergeTaskListQueriesParams {
 export interface TasksClient {
   create: (input: TaskInput) => BackendResult<Task>;
   get: (id: TaskId) => BackendResult<Task>;
-  list: (query: TaskListQuery) => BackendResult<readonly Task[]>;
+  list: (params: ListPageParams<TaskListQuery>) => BackendResult<RecordPage<Task>>;
   remove: (ids: readonly TaskId[]) => BackendResult<readonly TaskId[]>;
   update: (params: UpdateTaskParams) => BackendResult<Task>;
 }

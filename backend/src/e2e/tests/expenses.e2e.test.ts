@@ -154,9 +154,9 @@ const listExpenseIds = async (params: {
   const response = await params.context.fetch(`/api/expenses?${params.query}`);
   assert.equal(response.status, 200);
   const payload = (await response.json()) as {
-    readonly value: readonly { readonly id: string }[];
+    readonly value: { readonly records: readonly { readonly id: string }[] };
   };
-  return payload.value.map((expense) => expense.id).sort();
+  return payload.value.records.map((expense) => expense.id).sort();
 };
 
 /** Requests the totals of one filter set. */
@@ -192,14 +192,18 @@ test('GET /api/expenses', async (suite) => {
     await withExpenseFixture(async (context) => {
       const response = await context.fetch('/api/expenses');
       const payload = (await response.json()) as {
-        readonly value: readonly { readonly id: string; readonly tags: readonly string[] }[];
+        readonly value: {
+          readonly records: readonly { readonly id: string; readonly tags: readonly string[] }[];
+        };
       };
       assert.deepEqual(
-        payload.value.map((expense) => expense.id),
+        payload.value.records.map((expense) => expense.id),
         ['expense-groceries', 'expense-salary', 'expense-lunch'],
       );
       assert.deepEqual(
-        [...(payload.value.find((expense) => expense.id === 'expense-lunch')?.tags ?? [])].sort(),
+        [
+          ...(payload.value.records.find((expense) => expense.id === 'expense-lunch')?.tags ?? []),
+        ].sort(),
         ['food', 'work'],
       );
     });

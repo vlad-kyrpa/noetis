@@ -20,7 +20,10 @@ test('find applies title, tag, status, and defined due-date filters', async () =
   const fixture = createRecordedDatabase((sql) =>
     sql.includes('from "tasks"') ? [STORED_TASK_ROW] : [],
   );
-  const records = await taskServiceFactory({ database: fixture.database, userId: 'user-1' }).find({
+  const { records } = await taskServiceFactory({
+    database: fixture.database,
+    userId: 'user-1',
+  }).find({
     title: 'SHIP',
     tagId: 'work',
     status: 'inProgress',
@@ -32,7 +35,7 @@ test('find applies title, tag, status, and defined due-date filters', async () =
     query?.sql ?? '',
     /"tag_id" in \(\?\).*having count\(distinct "task_tags"\."tag_id"\) = \?.*lower\("tasks"\."title"\) like \?.*"status" = \?.*"due_to" is not null/is,
   );
-  assert.deepEqual(query?.parameters, ['user-1', 'work', 1, '%ship%', 'inProgress']);
+  assert.deepEqual(query?.parameters, ['user-1', 'work', 1, '%ship%', 'inProgress', 51]);
 });
 
 /** Verifies an inclusive due-date range becomes two bounds on the same column. */
@@ -44,5 +47,22 @@ test('find bounds the due date on both sides of a range', async () => {
   });
   const query = fixture.queries[0];
   assert.match(query?.sql ?? '', /"due_to" >= \?.*"due_to" <= \?/is);
-  assert.deepEqual(query?.parameters, ['user-1', '2026-11-02', '2026-11-08']);
+  assert.deepEqual(query?.parameters, ['user-1', '2026-11-02', '2026-11-08', 51]);
+});
+
+/** Verifies a full page costs a fixed number of queries and binds only its own ids. */
+test('find loads the relations of a whole page in one query each', async () => {
+  const rows = Array.from({ length: 51 }, (_, index) => [
+    `task-${index}`,
+    ...STORED_TASK_ROW.slice(1),
+  ]);
+  const fixture = createRecordedDatabase((sql) => (sql.includes('from "tasks"') ? rows : []));
+  const page = await taskServiceFactory({ database: fixture.database, userId: 'user-1' }).find({});
+  assert.equal(page.records.length, 50);
+  assert.notEqual(page.nextCursor, null);
+  assert.equal(fixture.queries.length, 4);
+  assert.deepEqual(
+    fixture.queries.slice(1).map((query) => query.parameters.length),
+    [50, 50, 50],
+  );
 });

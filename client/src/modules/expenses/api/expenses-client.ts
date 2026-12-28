@@ -1,7 +1,7 @@
 import { CacheKey } from '../../../common/api/types';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
 import type { ExpensesClient } from '../types';
-import { decodeExpense, decodeExpenseList, decodeExpenseSummary } from './decoders';
+import { decodeExpense, decodeExpensePage, decodeExpenseSummary } from './decoders';
 import { toExpenseHttpQuery } from './expense-list-http-query';
 import { validateExpenseInput } from './validators';
 
@@ -28,12 +28,12 @@ const createExpensesClient = (client: BackendClient): ExpensesClient => ({
       decode: decodeExpense,
       path: encodeURIComponent(id),
     }),
-  list: (query) =>
+  list: ({ cursor, query }) =>
     client.get({
       cacheKey: CacheKey.Expenses,
-      decode: decodeExpenseList,
+      decode: decodeExpensePage,
       path: EXPENSES_ROOT,
-      query: toExpenseHttpQuery(query),
+      query: { ...toExpenseHttpQuery(query), cursor },
     }),
   summarize: (query) =>
     client.get({

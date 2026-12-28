@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { useParams } from 'react-router-dom';
 import { LayoutScale } from '../../../common/components/Layout/types';
+import { LoadMoreButton } from '../../../common/components/LoadMoreButton/LoadMoreButton';
 import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { LoadState } from '../../../common/load-state/types';
@@ -92,9 +93,14 @@ export function ViewNotesPage(): ReactElement {
       )}
       <NoteList
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}
-        notes={noteList.notes}
+        notes={noteList.records}
         onRetry={noteList.reload}
         state={noteList.state}
+      />
+      <LoadMoreButton
+        hasMore={noteList.hasMore}
+        nextPageState={noteList.nextPageState}
+        onLoadMore={noteList.loadMore}
       />
     </Box>
   );

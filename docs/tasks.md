@@ -19,7 +19,7 @@ Operations
 - update - Change task fields while preserving its stable identity.
 - remove(ids[]) - Delete one or more tasks and clean up references where needed.
 - get(ids[]) - Retrieve complete task data for one or more identifiers.
-- find(filters) - Return tasks that match the supplied filters.
+- find(filters, cursor) - Return tasks that match the supplied filters. Returns one page of 50 as `{ records, nextCursor }`; see `docs/client.md`, "Paged lists".
   - filters (every supplied filter combines with AND)
     - title - Partial, case-insensitive title match. The description is not searched. SQLite folds ASCII only, so non-Latin titles match case-sensitively.
     - tags - `tags=a,b`: the task must carry **all** of these labels, each matched in full (`wor` does not match `work`). Labels are lower-cased before matching; an unknown label returns `[]`.

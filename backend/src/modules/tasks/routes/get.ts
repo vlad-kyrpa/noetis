@@ -6,8 +6,9 @@ import {
 } from '../../common/middleware/validationMiddleware';
 import { type EmptyObject, RouteHandlerDependencies } from '../../common/types';
 import { success } from '../../common/utils/result';
+import { listCursorSchema } from '../../common/utils/list-pagination';
 import { taskServiceFactory } from '../services/task-service';
-import type { TaskFilters } from '../types';
+import type { TaskListQuery } from '../types';
 import { z } from 'zod';
 import { tagsQuerySchema } from '../../tags/tags-query-schema';
 
@@ -18,23 +19,25 @@ export type GetTasksBody = undefined;
 /** Represents the absence of path parameters on the Task list endpoint. */
 export type GetTasksParams = EmptyObject;
 /** Gives the list handler its endpoint-specific validated request contract. */
-export type GetTasksRequestContext = RequestContext<GetTasksBody, GetTasksParams, TaskFilters>;
+export type GetTasksRequestContext = RequestContext<GetTasksBody, GetTasksParams, TaskListQuery>;
 
 /** Defines the accepted request shape for listing tasks. */
-export const getTasksSchema: EndpointValidationSchema<GetTasksBody, GetTasksParams, TaskFilters> = {
-  body: z.undefined(),
-  params: z.object({}),
-  query: z.object({
-    title: z.string().optional(),
-    tagId: z.string().optional(),
-    dueTo: z.string().optional(),
-    dueFrom: z.string().regex(ISO_DATE_PATTERN).optional(),
-    dueUntil: z.string().regex(ISO_DATE_PATTERN).optional(),
-    viewId: z.string().min(1).optional(),
-    tags: tagsQuerySchema.optional(),
-    status: z.enum(['undone', 'inProgress', 'done']).optional(),
-  }),
-};
+export const getTasksSchema: EndpointValidationSchema<GetTasksBody, GetTasksParams, TaskListQuery> =
+  {
+    body: z.undefined(),
+    params: z.object({}),
+    query: z.object({
+      title: z.string().optional(),
+      tagId: z.string().optional(),
+      dueTo: z.string().optional(),
+      dueFrom: z.string().regex(ISO_DATE_PATTERN).optional(),
+      dueUntil: z.string().regex(ISO_DATE_PATTERN).optional(),
+      viewId: z.string().min(1).optional(),
+      tags: tagsQuerySchema.optional(),
+      status: z.enum(['undone', 'inProgress', 'done']).optional(),
+      cursor: listCursorSchema.optional(),
+    }),
+  };
 
 /** Validates every request part required by the Task list endpoint. */
 export const validateGetTasks = validationMiddlewareFactory(getTasksSchema);

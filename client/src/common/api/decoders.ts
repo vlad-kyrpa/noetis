@@ -1,5 +1,5 @@
 import type { TokenPair } from '../token-storage/types';
-import type { Decoder } from './types';
+import type { Decoder, RecordPage } from './types';
 
 // Narrows unknown JSON to an object whose fields can be inspected safely.
 export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -25,6 +25,24 @@ export const decodeListOf =
 
     return items.length === value.length ? items : undefined;
   };
+
+// Lifts an item decoder to the page a list endpoint returns.
+export const decodePageOf = <Value>(decode: Decoder<Value>): Decoder<RecordPage<Value>> => {
+  const decodeRecords = decodeListOf(decode);
+
+  return (value) => {
+    if (!isRecord(value)) {
+      return undefined;
+    }
+
+    const { nextCursor } = value;
+    const records = decodeRecords(value.records);
+
+    return records !== undefined && isNullableString(nextCursor)
+      ? { nextCursor, records }
+      : undefined;
+  };
+};
 
 // Accepts any successful payload for endpoints whose value carries no information.
 export const decodeEmpty: Decoder<null> = () => null;
