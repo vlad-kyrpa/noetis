@@ -2,6 +2,15 @@
 
 These rules keep the codebase predictable, testable, and easy to move across platforms.
 
+## Workflow
+
+1. Plan
+2. Tests
+3. Implement so tests are green
+4. Review and back to step 1 until the requirements are met 
+
+Important: Ask the user if they want the next step
+
 ## Types
 
 - Use strict TypeScript.
