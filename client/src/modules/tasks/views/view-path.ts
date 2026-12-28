@@ -16,3 +16,7 @@ export const createTaskDetailsPath = (taskId: string): string =>
 // Builds the query string that moves a period view to another anchor day.
 export const createPeriodSearchParams = (anchor: IsoDate): URLSearchParams =>
   new URLSearchParams({ [PERIOD_DATE_PARAM]: anchor });
+
+/** Builds the route of one saved view's edit form. */
+export const createTaskViewEditPath = (viewId: string): string =>
+  generatePath(routes.tasks.editView, { viewId });

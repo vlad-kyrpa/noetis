@@ -10,7 +10,9 @@ import type { PeriodDirection } from '../../../common/regional/types';
 import { useRegional } from '../../../common/regional/useRegional';
 import { searchForScope } from '../../../common/search/scope';
 import { routes } from '../../../routes';
+import { DeleteViewConfirmation } from '../../views/components/DeleteViewConfirmation/DeleteViewConfirmation';
 import { ViewActions } from '../../views/components/ViewActions/ViewActions';
+import { useViewActions } from '../../views/hooks/useViewActions';
 import type { SavedViewsSnapshot } from '../../views/types';
 import { ExpenseList } from '../components/ExpenseList/ExpenseList';
 import { ExpenseTotals } from '../components/ExpenseTotals/ExpenseTotals';
@@ -27,6 +29,7 @@ import {
   formatExpensePeriodTitle,
   toSelectionExpenseListQuery,
 } from '../views/periods';
+import { createExpenseViewEditPath } from '../views/expense-path';
 
 const PANEL_HEADING_ID = 'expense-panel-title';
 const NO_SUBMISSION = 0;
@@ -96,7 +99,7 @@ function ExpensePanelTitle({
  * records. Saved views get the view actions menu.
  */
 export function ViewExpensesPage(): ReactElement {
-  const { activeSearch, clearSearch, views } = useExpensesOutletContext();
+  const { activeSearch, clearSearch, reloadViews, views } = useExpensesOutletContext();
   const { selection, step, viewId } = useExpenseViewSelection();
   const { settings } = useRegional();
   const isSplit = useLayout() !== LayoutScale.Mobile;
@@ -113,7 +116,15 @@ export function ViewExpensesPage(): ReactElement {
   );
   const expenseList = useExpenseList({ query, submission });
   const summary = useExpenseSummary({ query, submission });
-  const actions = selection.kind === ExpenseSelectionKind.Custom ? <ViewActions /> : null;
+  const viewActions = useViewActions({
+    areaRootPath: routes.expenses.root,
+    editPath: createExpenseViewEditPath(viewId),
+    reloadViews,
+    viewId,
+    views,
+  });
+  const actions =
+    selection.kind === ExpenseSelectionKind.Custom ? <ViewActions {...viewActions.menu} /> : null;
 
   return (
     <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
@@ -131,6 +142,9 @@ export function ViewExpensesPage(): ReactElement {
           />
         }
       />
+      {viewActions.confirmation !== null && (
+        <DeleteViewConfirmation {...viewActions.confirmation} />
+      )}
       <ExpenseTotals onRetry={summary.reload} state={summary.state} summary={summary.value} />
       <ExpenseList
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}

@@ -31,13 +31,16 @@ function useCurrentExpenseSearchScope(): SearchScope | null {
 }
 
 /**
- * The expenses search. Opening a record is neutral: going back to the same list keeps its
- * search. A submit with no view open shows the results and their totals on `/expenses/search`.
+ * The expenses search. Opening a record or the view's edit form is neutral: going back to the
+ * same list keeps its search. A submit with no view open shows the results and their totals on
+ * `/expenses/search`.
  */
 export function useExpenseSearch(): ScopedSearchState {
   const navigate = useNavigate();
   const currentScope = useCurrentExpenseSearchScope();
   const isExpenseDetailsOpen = useIsExpenseDetailsOpen();
+
+  const isViewEditOpen = useMatch(routes.expenses.editView) !== null;
 
   const openSearchResults = useCallback((): void => {
     void navigate(routes.expenses.search);
@@ -45,7 +48,7 @@ export function useExpenseSearch(): ScopedSearchState {
 
   return useScopedSearch({
     currentScope,
-    isScopeChangeIgnored: isExpenseDetailsOpen,
+    isScopeChangeIgnored: isExpenseDetailsOpen || isViewEditOpen,
     onUnscopedSearch: openSearchResults,
   });
 }

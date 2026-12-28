@@ -1,7 +1,7 @@
 import { decodeListOf, isRecord, isStringArray } from '../../../common/api/decoders';
 import type { Decoder } from '../../../common/api/types';
 import { ViewType } from '../types';
-import type { View } from '../types';
+import type { View, ViewId } from '../types';
 
 const VIEW_TYPES: ReadonlySet<string> = new Set(Object.values(ViewType));
 
@@ -24,3 +24,7 @@ export const decodeView: Decoder<View> = (value) => {
 };
 
 export const decodeViewList: Decoder<readonly View[]> = decodeListOf(decodeView);
+
+// Reads the ids echoed back by the delete endpoint.
+export const decodeRemovedViewIds: Decoder<readonly ViewId[]> = (value) =>
+  isRecord(value) && isStringArray(value.ids) ? value.ids : undefined;

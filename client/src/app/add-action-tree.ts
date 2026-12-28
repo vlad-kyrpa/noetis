@@ -14,13 +14,15 @@ const CREATE_EXPENSE: ContextAddAction = { label: 'Add record', route: routes.ex
 
 // What + does at each URL. Every area owns one subtree rooted at its route root; the deepest
 // matching node with a value wins. `null` hides the button, `route: null` only logs (no flow yet).
-// In tasks: the views list and the create view form create views, any open list creates tasks.
+// In tasks: the views list and the view forms create views, any open list creates tasks.
 export const ADD_ACTION_TREES: AddActionTrees = {
   [AppArea.Home]: { pattern: routes.home, value: { label: 'Quick add', route: null } },
   [AppArea.Tasks]: {
     children: [
       // Static `views/new` before `views/:viewId`, which would also match it.
       { pattern: routes.tasks.createView, value: CREATE_VIEW },
+      // The edit form is a view form too; before `views/:viewId`, which would also match it.
+      { pattern: routes.tasks.editView, value: CREATE_VIEW },
       { pattern: routes.tasks.list, value: CREATE_TASK },
       { pattern: routes.tasks.search, value: CREATE_TASK },
       { pattern: routes.tasks.create, value: CREATE_TASK },
@@ -30,11 +32,13 @@ export const ADD_ACTION_TREES: AddActionTrees = {
     pattern: routes.tasks.root,
     value: CREATE_VIEW,
   },
-  // Notes mirror tasks: the views list and the create view form create views, the rest notes.
+  // Notes mirror tasks: the views list and the view forms create views, the rest notes.
   [AppArea.Notes]: {
     children: [
       // Static `views/new` before `views/:viewId`, which would also match it.
       { pattern: routes.notes.createView, value: CREATE_NOTE_VIEW },
+      // The edit form is a view form too; before `views/:viewId`, which would also match it.
+      { pattern: routes.notes.editView, value: CREATE_NOTE_VIEW },
       { pattern: routes.notes.list, value: CREATE_NOTE },
       { pattern: routes.notes.search, value: CREATE_NOTE },
       { pattern: routes.notes.create, value: CREATE_NOTE },
@@ -44,11 +48,13 @@ export const ADD_ACTION_TREES: AddActionTrees = {
     pattern: routes.notes.root,
     value: CREATE_NOTE_VIEW,
   },
-  // Expenses mirror tasks: the views list and the create view form create views, the rest records.
+  // Expenses mirror tasks: the views list and the view forms create views, the rest records.
   [AppArea.Expenses]: {
     children: [
       // Static `views/new` before `views/:viewId`, which would also match it.
       { pattern: routes.expenses.createView, value: CREATE_EXPENSE_VIEW },
+      // The edit form is a view form too; before `views/:viewId`, which would also match it.
+      { pattern: routes.expenses.editView, value: CREATE_EXPENSE_VIEW },
       { pattern: routes.expenses.list, value: CREATE_EXPENSE },
       { pattern: routes.expenses.search, value: CREATE_EXPENSE },
       { pattern: routes.expenses.create, value: CREATE_EXPENSE },
