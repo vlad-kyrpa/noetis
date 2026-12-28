@@ -2,7 +2,7 @@ import { CacheKey } from '../../../common/api/types';
 import { LINKED_RECORD_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
 import type { TasksClient } from '../types';
-import { decodeRemovedTaskIds, decodeTask, decodeTaskList } from './decoders';
+import { decodeRemovedTaskIds, decodeTask, decodeTaskPage } from './decoders';
 import { toTaskHttpQuery } from './task-list-http-query';
 import { validateRemoveTasks, validateTaskInput } from './validators';
 
@@ -22,12 +22,12 @@ const createTasksClient = (client: BackendClient): TasksClient => ({
     }),
   get: (id) =>
     client.get({ cacheKey: CacheKey.Tasks, decode: decodeTask, path: encodeURIComponent(id) }),
-  list: (query) =>
+  list: ({ cursor, query }) =>
     client.get({
       cacheKey: CacheKey.Tasks,
-      decode: decodeTaskList,
+      decode: decodeTaskPage,
       path: TASKS_ROOT,
-      query: toTaskHttpQuery(query),
+      query: { ...toTaskHttpQuery(query), cursor },
     }),
   remove: (ids) =>
     client.delete({

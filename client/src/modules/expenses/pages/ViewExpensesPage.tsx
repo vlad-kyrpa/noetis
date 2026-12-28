@@ -2,6 +2,7 @@ import { Box, BoxSurface, Heading } from 'myralios-ui';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { LayoutScale } from '../../../common/components/Layout/types';
+import { LoadMoreButton } from '../../../common/components/LoadMoreButton/LoadMoreButton';
 import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { PeriodStepper } from '../../../common/components/PeriodStepper/PeriodStepper';
 import { useLayout } from '../../../common/hooks/useLayout';
@@ -148,9 +149,14 @@ export function ViewExpensesPage(): ReactElement {
       <ExpenseTotals onRetry={summary.reload} state={summary.state} summary={summary.value} />
       <ExpenseList
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}
-        expenses={expenseList.value}
+        expenses={expenseList.records}
         onRetry={expenseList.reload}
         state={expenseList.state}
+      />
+      <LoadMoreButton
+        hasMore={expenseList.hasMore}
+        nextPageState={expenseList.nextPageState}
+        onLoadMore={expenseList.loadMore}
       />
     </Box>
   );

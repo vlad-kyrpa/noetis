@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { LayoutScale } from '../../../common/components/Layout/types';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { routes } from '../../../routes';
+import { LoadMoreButton } from '../../../common/components/LoadMoreButton/LoadMoreButton';
 import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { TaskList } from '../components/TaskList/TaskList';
 import { useTaskList } from '../hooks/useTaskList';
@@ -41,14 +42,21 @@ export function SearchResultsPage(): ReactElement {
       {search === null ? (
         <PanelPlaceholder>{NO_SEARCH_MESSAGE}</PanelPlaceholder>
       ) : (
-        <TaskList
-          dayGroups={null}
-          emptyMessage={EMPTY_MESSAGE}
-          isDueDateShown
-          onRetry={taskList.reload}
-          state={taskList.state}
-          tasks={taskList.tasks}
-        />
+        <>
+          <TaskList
+            dayGroups={null}
+            emptyMessage={EMPTY_MESSAGE}
+            isDueDateShown
+            onRetry={taskList.reload}
+            state={taskList.state}
+            tasks={taskList.records}
+          />
+          <LoadMoreButton
+            hasMore={taskList.hasMore}
+            nextPageState={taskList.nextPageState}
+            onLoadMore={taskList.loadMore}
+          />
+        </>
       )}
     </Box>
   );

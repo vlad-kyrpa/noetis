@@ -1,3 +1,4 @@
+import type { ListPageParams, RecordPage } from '../../common/api/types';
 import type { BackendResult } from '../../common/backend-client/types';
 import type { LoadState } from '../../common/load-state/types';
 import type { IsoDate, PeriodDirection, Weekday } from '../../common/regional/types';
@@ -58,7 +59,7 @@ export interface MergeExpenseListQueriesParams {
 export interface ExpensesClient {
   create: (input: ExpenseInput) => BackendResult<ExpenseRecord>;
   get: (id: ExpenseId) => BackendResult<ExpenseRecord>;
-  list: (query: ExpenseListQuery) => BackendResult<readonly ExpenseRecord[]>;
+  list: (params: ListPageParams<ExpenseListQuery>) => BackendResult<RecordPage<ExpenseRecord>>;
   summarize: (query: ExpenseListQuery) => BackendResult<ExpenseSummary>;
   update: (params: UpdateExpenseParams) => BackendResult<ExpenseRecord>;
 }

@@ -68,6 +68,14 @@ const tasks = useModuleClient(tasksClientModule);
 - Declare the definition as a module-level constant. `useModuleClient` memoises on its identity.
 - Outside React (e.g. the composition root), use `createModuleClient({ factory, module })`.
 
+## Paged lists
+
+The task, note and expense lists answer `{ records, nextCursor }` in pages of 50, newest first. `nextCursor` is opaque; sending it back as `?cursor=` reads the following page, and `null` means there is none.
+
+- `usePagedLoad({ load, query, submission })` (`common/load-state`) is the hook behind all three. `state` describes the first page; `hasMore`, `nextPageState` and `loadMore()` the rest. `LoadMoreButton` renders them, and continuous scroll can call `loadMore()` the same way.
+- A changed query, submission or `reload()` starts again at page one. Records already shown are skipped if a later page repeats them.
+- A failed next page keeps the records and offers a retry.
+
 ## Regional settings
 
 - `RegionalSettings { locale, timeZone, firstDayOfWeek }` is read once at the composition root and provided by `RegionalProvider`; consumers call `useRegional()` for `{ settings, clock }`.
@@ -104,7 +112,7 @@ const tasks = useModuleClient(tasksClientModule);
 - **The URL is the state for views.** The view id and the period anchor (`?date=`) live in the route; ◀ / ▶ write a new `?date=` so browser back works. An invalid date falls back to regional today, and Week snaps to the regional first day.
 - **Built-in views** (`BUILT_IN_VIEWS`): Day (`dueFrom = dueUntil = date`), Week (seven days from the week start, grouped by day) and All tasks (no filter). Saved views send `viewId`, and the backend matches all of their tags.
 - **Search scope.** A submit with a view open narrows that view (one request with the view's filters plus `title` / `tags`). With no view open it searches everything and opens `/tasks/search`. The active search is page state tagged with its scope: stepping Day/Week keeps it, switching views drops it (the text stays in the input), ✕ clears it.
-- **Requests.** `useTaskList` sends one request when the memoized query or the submit counter changes, and keeps only the latest response. Typing sends nothing.
+- **Requests.** `useTaskList` loads the first page when the memoized query or the submit counter changes, and keeps only the latest response. Typing sends nothing. Further pages load on demand (see Paged lists).
 - **Create view.** `modules/views` owns the area-agnostic `CreateViewPage({ types, onCreated, onCancel })`. One type hides the picker; tags are previewed lower-cased as they will be saved. The tasks area mounts it with `ViewType.Task`.
 - **Create task** (`/tasks/new`). Opened by + from any task list, with the list's URL passed as `returnTo` navigation state. Day prefills the due date and a saved view prefills its tags; saving or cancelling returns to that list.
 
@@ -130,7 +138,7 @@ Notes mirror the tasks area without periods. The pieces both areas use live outs
 
 - **Views.** All notes (no filter) is the only built-in view; saved note views send `viewId`, and the backend requires every tag of the view.
 - **Search.** `#tag some text` as in tasks, but the text matches the title **or** the body (`text=`). A submit with a view open narrows it; with none open it searches everything and opens `/notes/search`.
-- **Requests.** `useNoteList` sends one request when the memoized query or the submit counter changes. The endpoint returns summaries without the body.
+- **Requests.** `useNoteList` loads the first page when the memoized query or the submit counter changes (see Paged lists). The endpoint returns summaries without the body.
 - **Create note** (`/notes/new`). Opened by + from any note list with the list URL as `returnTo`; a saved view prefills its tags. A created note opens right away (replacing the form in history) and its back link returns to that list; cancel returns there too.
 - **Note** (`/notes/:noteId`). Rows link here with the list URL as `returnTo`. The same `NoteForm` in edit mode: Save is disabled until a field differs from the saved note, and a save swaps in the returned note (the editor is keyed on `updatedAt`). Links to tasks and notes are not shown but are kept on save.
 

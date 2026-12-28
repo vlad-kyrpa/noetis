@@ -5,6 +5,7 @@ import { LayoutScale } from '../../../common/components/Layout/types';
 import { useLayout } from '../../../common/hooks/useLayout';
 import { useRegional } from '../../../common/regional/useRegional';
 import { routes } from '../../../routes';
+import { LoadMoreButton } from '../../../common/components/LoadMoreButton/LoadMoreButton';
 import { PanelHeader } from '../../../common/components/PanelHeader/PanelHeader';
 import { PeriodHeader } from '../components/PeriodHeader/PeriodHeader';
 import { TaskList } from '../components/TaskList/TaskList';
@@ -90,10 +91,10 @@ export function ViewTasksPage(): ReactElement {
         ? groupTasksByDay({
             locale: settings.locale,
             range: resolvePeriodRange(selection),
-            tasks: taskList.tasks,
+            tasks: taskList.records,
           })
         : null,
-    [selection, settings.locale, taskList.tasks],
+    [selection, settings.locale, taskList.records],
   );
 
   const title = isPeriodSelection(selection) ? (
@@ -121,7 +122,12 @@ export function ViewTasksPage(): ReactElement {
         isDueDateShown={selection.kind !== ViewKind.Day}
         onRetry={taskList.reload}
         state={taskList.state}
-        tasks={taskList.tasks}
+        tasks={taskList.records}
+      />
+      <LoadMoreButton
+        hasMore={taskList.hasMore}
+        nextPageState={taskList.nextPageState}
+        onLoadMore={taskList.loadMore}
       />
     </Box>
   );

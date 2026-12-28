@@ -1,4 +1,6 @@
+import type { ApiFailure, ListPageParams, RecordPage } from '../api/types';
 import type { BackendResult } from '../backend-client/types';
+import type { Result } from '../result/types';
 
 // Lifecycle of one remote read, shared by every list and details panel. `Idle` means there is
 // nothing to load yet, e.g. the search page before any search.
@@ -53,5 +55,64 @@ export interface RecordLoadSnapshot<LoadedRecord> {
   readonly id: string;
   readonly isMissing: boolean;
   readonly record: LoadedRecord | null;
+  readonly state: LoadState;
+}
+
+// Lifecycle of the page after the ones shown; it never disturbs the records already there.
+export enum NextPageState {
+  Idle,
+  Loading,
+  Failed,
+}
+
+// The records shown so far, tied to the first page they extend.
+export interface LoadedPages<ListedRecord> {
+  readonly firstPage: RecordPage<ListedRecord>;
+  readonly nextCursor: string | null;
+  readonly nextPageState: NextPageState;
+  readonly records: readonly ListedRecord[];
+}
+
+export interface UsePagedLoadParams<Query, ListedRecord> {
+  // Must be stable (memoized), or every render refetches.
+  readonly load: (params: ListPageParams<Query>) => BackendResult<RecordPage<ListedRecord>>;
+  // `null` means nothing to fetch yet; the state stays `Idle`. Callers memoize it.
+  readonly query: Query | null;
+  readonly submission: number;
+}
+
+export interface PagedView<ListedRecord> {
+  readonly hasMore: boolean;
+  readonly nextPageState: NextPageState;
+  readonly records: readonly ListedRecord[];
+}
+
+export interface PagedLoadState<ListedRecord> extends PagedView<ListedRecord> {
+  // Also retries a failed next page; calling it again while loading does nothing.
+  readonly loadMore: () => void;
+  // Starts over from the first page.
+  readonly reload: () => void;
+  // Describes the first page only.
+  readonly state: LoadState;
+}
+
+export interface AppendUniqueRecordsParams<ListedRecord> {
+  readonly pageRecords: readonly ListedRecord[];
+  readonly shownRecords: readonly ListedRecord[];
+}
+
+export interface ReadLoadedPagesParams<ListedRecord> {
+  readonly firstPage: RecordPage<ListedRecord>;
+  readonly loadedPages: LoadedPages<ListedRecord> | null;
+}
+
+export interface ApplyNextPageParams<ListedRecord> extends ReadLoadedPagesParams<ListedRecord> {
+  // The cursor the response was requested with.
+  readonly cursor: string;
+  readonly loadResult: Result<RecordPage<ListedRecord>, ApiFailure>;
+}
+
+export interface ResolvePagedViewParams<ListedRecord> {
+  readonly loadedPages: LoadedPages<ListedRecord>;
   readonly state: LoadState;
 }

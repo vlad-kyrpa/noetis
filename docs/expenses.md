@@ -14,7 +14,7 @@ Operations
 - create - Add an expense or income record with its initial metadata.
 - update - Revise a record while preserving its identity.
 - remove(ids[]) - Delete one or more records by identifier.
-- find(filters) - Return records that satisfy the supplied filters.
+- find(filters, cursor) - Return records that satisfy the supplied filters. Returns one page of 50 as `{ records, nextCursor }`; see `docs/client.md`, "Paged lists".
   - filters
     - dateRange - Include records created within a specified date range.
     - tag - Include records associated with a specific tag.

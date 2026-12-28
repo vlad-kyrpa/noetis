@@ -1,10 +1,10 @@
 import {
-  decodeListOf,
+  decodePageOf,
   isNullableString,
   isRecord,
   isStringArray,
 } from '../../../common/api/decoders';
-import type { Decoder } from '../../../common/api/types';
+import type { Decoder, RecordPage } from '../../../common/api/types';
 import type { ExpenseRecord, ExpenseSummary } from '../types';
 
 // Narrows unknown JSON to a whole number, the wire shape of minor-unit amounts and counts.
@@ -29,8 +29,8 @@ export const decodeExpense: Decoder<ExpenseRecord> = (value) => {
   return { amount, createdAt, description, id, tags, updatedAt, userId };
 };
 
-/** Accepts a record list only when every row decodes; one bad row rejects the whole list. */
-export const decodeExpenseList: Decoder<readonly ExpenseRecord[]> = decodeListOf(decodeExpense);
+/** Accepts a page only when every row decodes; one bad row rejects the whole page. */
+export const decodeExpensePage: Decoder<RecordPage<ExpenseRecord>> = decodePageOf(decodeExpense);
 
 /** Accepts the totals only when every one is a whole number of minor units. */
 export const decodeExpenseSummary: Decoder<ExpenseSummary> = (value) => {
