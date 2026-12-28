@@ -15,3 +15,7 @@ export const matchNoteViewId = (pathname: string): string | null =>
   matchPath(routes.notes.createView, pathname) === null
     ? (matchPath(routes.notes.list, pathname)?.params.viewId ?? null)
     : null;
+
+/** Builds the route of one saved view's edit form. */
+export const createNoteViewEditPath = (viewId: string): string =>
+  generatePath(routes.notes.editView, { viewId });

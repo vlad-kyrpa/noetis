@@ -23,3 +23,7 @@ export const matchExpenseViewId = (pathname: string): string | null =>
   matchPath(routes.expenses.createView, pathname) === null
     ? (matchPath(routes.expenses.list, pathname)?.params.viewId ?? null)
     : null;
+
+/** Builds the route of one saved view's edit form. */
+export const createExpenseViewEditPath = (viewId: string): string =>
+  generatePath(routes.expenses.editView, { viewId });

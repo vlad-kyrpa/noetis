@@ -1,10 +1,12 @@
 import { CacheKey } from '../../../common/api/types';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
+import { VIEW_CHANGE_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import { fail } from '../../../common/result/result';
 import type { ViewsClient } from '../types';
-import { toCreateViewFailure } from './create-view-failure';
-import { decodeView, decodeViewList } from './decoders';
-import { validateViewInput } from './validators';
+import { decodeRemovedViewIds, decodeView, decodeViewList } from './decoders';
+import { toDeleteViewFailure } from './delete-view-failure';
+import { toSaveViewFailure } from './save-view-failure';
+import { validateRemoveViews, validateViewInput } from './validators';
 
 const VIEWS_MODULE_PATH = '/views';
 const VIEWS_ROOT = '';
@@ -20,7 +22,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
       validator: validateViewInput,
     });
 
-    return createResult.ok ? createResult : fail(toCreateViewFailure(createResult.error));
+    return createResult.ok ? createResult : fail(toSaveViewFailure(createResult.error));
   },
   list: ({ type }) =>
     client.get({
@@ -29,6 +31,28 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
       path: VIEWS_ROOT,
       query: { type },
     }),
+  remove: async (ids) => {
+    const removeResult = await client.delete({
+      body: { ids },
+      clearCacheKeys: VIEW_CHANGE_CACHE_KEYS,
+      decode: decodeRemovedViewIds,
+      path: VIEWS_ROOT,
+      validator: validateRemoveViews,
+    });
+
+    return removeResult.ok ? removeResult : fail(toDeleteViewFailure(removeResult.error));
+  },
+  update: async ({ id, input }) => {
+    const updateResult = await client.put({
+      body: input,
+      clearCacheKeys: VIEW_CHANGE_CACHE_KEYS,
+      decode: decodeView,
+      path: encodeURIComponent(id),
+      validator: validateViewInput,
+    });
+
+    return updateResult.ok ? updateResult : fail(toSaveViewFailure(updateResult.error));
+  },
 });
 
 // Use with `useModuleClient(viewsClientModule)` inside components and hooks.

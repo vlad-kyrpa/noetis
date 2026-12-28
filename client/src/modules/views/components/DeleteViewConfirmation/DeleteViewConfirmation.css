@@ -1,0 +1,4 @@
+/* Sets the question apart from the records it says are kept. */
+.delete-view-confirmation {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
