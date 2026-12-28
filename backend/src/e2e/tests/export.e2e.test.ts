@@ -19,20 +19,14 @@ import type { Database } from '../../modules/Database';
 import { createApiTestContext, type ApiTestContext } from '../api-test-context';
 import { seedOtherUser } from '../fixtures';
 
-/** The public names of every exportable collection, kept independent of the export module. */
 const COLLECTIONS = ['notes', 'tasks', 'expenses', 'views', 'tags'] as const;
-/** One public collection name. */
 type Collection = (typeof COLLECTIONS)[number];
 
 const OWNER_ID = 'e2e-test-user';
 const OTHER_OWNER_ID = 'e2e-other-user';
-/** Enough records to need three pages of the current page size. */
 const MULTI_PAGE_RECORD_COUNT = 120;
-/** Exactly the current page size, where an off-by-one in ending the walk would show. */
 const FULL_PAGE_RECORD_COUNT = 50;
-/** Stops a cursor that never ends from hanging the test run. */
 const MAX_REQUESTS_PER_WALK = 10;
-/** D1 rejects a query binding more parameters than this. */
 const MAX_BOUND_PARAMETERS = 100;
 
 const CREATED_AT = new Date('2026-01-02T03:04:05.000Z');
@@ -43,16 +37,13 @@ const SERIALIZED_TIMESTAMPS = {
   updatedAt: UPDATED_AT.toISOString(),
 };
 
-/** Lists the relation arrays whose order the API does not promise. */
 const RELATION_FIELDS: readonly string[] = ['tags', 'linkedTaskIds', 'linkedNoteIds'];
 
-/** Describes an exported record as far as these tests inspect it. */
 interface ExportedRecord {
   readonly id: string;
   readonly [field: string]: unknown;
 }
 
-/** Describes the public response of one export request. */
 interface ExportResponseBody {
   readonly ok: boolean;
   readonly value: {
@@ -61,7 +52,6 @@ interface ExportResponseBody {
   };
 }
 
-/** Holds the one expensive Worker/D1 harness shared by this module's sequential API cases. */
 const testState: { context: ApiTestContext | null } = { context: null };
 /** Returns the started module harness or reports an invalid test lifecycle. */
 const getContext = (): ApiTestContext => {
@@ -70,11 +60,9 @@ const getContext = (): ApiTestContext => {
   }
   return testState.context;
 };
-/** Starts and migrates the Worker once before this module's test cases run. */
 before(async (): Promise<void> => {
   testState.context = await createApiTestContext();
 });
-/** Stops the shared Worker only after every module test has completed. */
 after(async (): Promise<void> => {
   if (testState.context !== null) {
     await testState.context.close();
@@ -93,7 +81,6 @@ const runWithCleanDatabase = async (
   }
 };
 
-/** Identifies one page request of a collection. */
 interface ReadExportPageParams {
   readonly collection: Collection;
   readonly cursor: string | null;
@@ -112,7 +99,6 @@ const readExportPage = async ({
   return body.value;
 };
 
-/** Tracks how far a walk through one collection has come. */
 interface WalkCollectionParams {
   readonly collection: Collection;
   readonly cursor?: string | null;
@@ -162,7 +148,6 @@ const chunkRows = <Row extends object>(rows: readonly Row[]): Row[][] => {
   );
 };
 
-/** Names the rows to store and how one chunk of them is inserted. */
 interface InsertInChunksParams<Row> {
   readonly rows: readonly Row[];
   readonly insertChunk: (chunk: Row[]) => PromiseLike<unknown>;
@@ -178,21 +163,17 @@ const insertInChunks = async <Row extends object>({
     await insertChunk(chunk);
   }, Promise.resolve());
 
-/** Describes one user's generated records. */
 interface LinkedRecordsParams {
   readonly userId: string;
-  /** Ends every identifier, so two users' identifiers alternate in sort order. */
   readonly ownerSuffix: string;
   readonly recordCount: number;
 }
 
-/** Locates one generated record within its collection. */
 interface RecordPosition {
   readonly collection: Collection;
   readonly position: number;
 }
 
-/** Adds the owner, whose suffix keeps two users' identifiers apart. */
 interface CreateRecordIdParams extends RecordPosition {
   readonly ownerSuffix: string;
 }
@@ -265,7 +246,6 @@ const createLinkedRecords = ({
   };
 };
 
-/** Adds the database the generated records are stored in. */
 interface SeedLinkedRecordsParams extends LinkedRecordsParams {
   readonly database: Database;
 }
@@ -288,7 +268,6 @@ const seedLinkedRecords = async ({
       label: `label-${position}-${ownerSuffix}`,
       createdAt: CREATED_AT,
     })),
-    // Stored first, because the links below refer to these tags.
     insertChunk: (chunk) => database.insert(tags).values(chunk),
   });
   await insertInChunks({
@@ -299,7 +278,6 @@ const seedLinkedRecords = async ({
       body: `Body ${position}`,
       ...TIMESTAMPS,
     })),
-    // Stored first, because the links below refer to these notes.
     insertChunk: (chunk) => database.insert(notes).values(chunk),
   });
   await insertInChunks({
@@ -312,7 +290,6 @@ const seedLinkedRecords = async ({
       status: 'undone' as const,
       ...TIMESTAMPS,
     })),
-    // Stored first, because the links below refer to these tasks.
     insertChunk: (chunk) => database.insert(tasks).values(chunk),
   });
   await insertInChunks({
@@ -323,7 +300,6 @@ const seedLinkedRecords = async ({
       description: `Expense ${position}`,
       ...TIMESTAMPS,
     })),
-    // Stored first, because the links below refer to these expenses.
     insertChunk: (chunk) => database.insert(expenses).values(chunk),
   });
   await insertInChunks({
@@ -334,7 +310,6 @@ const seedLinkedRecords = async ({
       title: `View ${position}`,
       ...TIMESTAMPS,
     })),
-    // Stored first, because the links below refer to these views.
     insertChunk: (chunk) => database.insert(views).values(chunk),
   });
   await insertInChunks({
@@ -342,7 +317,6 @@ const seedLinkedRecords = async ({
       noteId: resolveRecordId({ collection: 'notes', position }),
       tagId: resolveRecordId({ collection: 'tags', position }),
     })),
-    // Links notes to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(noteTags).values(chunk),
   });
   await insertInChunks({
@@ -350,7 +324,6 @@ const seedLinkedRecords = async ({
       noteId: resolveRecordId({ collection: 'notes', position }),
       taskId: resolveRecordId({ collection: 'tasks', position }),
     })),
-    // Links notes to tasks, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(noteTasks).values(chunk),
   });
   await insertInChunks({
@@ -358,7 +331,6 @@ const seedLinkedRecords = async ({
       noteId: resolveRecordId({ collection: 'notes', position }),
       linkedNoteId: resolveRecordId({ collection: 'notes', position: position + 1 }),
     })),
-    // Links notes to other notes, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(noteLinks).values(chunk),
   });
   await insertInChunks({
@@ -366,7 +338,6 @@ const seedLinkedRecords = async ({
       taskId: resolveRecordId({ collection: 'tasks', position }),
       tagId: resolveRecordId({ collection: 'tags', position }),
     })),
-    // Links tasks to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(taskTags).values(chunk),
   });
   await insertInChunks({
@@ -374,7 +345,6 @@ const seedLinkedRecords = async ({
       taskId: resolveRecordId({ collection: 'tasks', position }),
       linkedTaskId: resolveRecordId({ collection: 'tasks', position: position + 1 }),
     })),
-    // Links tasks to other tasks, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(taskLinks).values(chunk),
   });
   await insertInChunks({
@@ -382,7 +352,6 @@ const seedLinkedRecords = async ({
       taskId: resolveRecordId({ collection: 'tasks', position }),
       noteId: resolveRecordId({ collection: 'notes', position }),
     })),
-    // Links tasks to notes, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(taskNotes).values(chunk),
   });
   await insertInChunks({
@@ -390,7 +359,6 @@ const seedLinkedRecords = async ({
       expenseId: resolveRecordId({ collection: 'expenses', position }),
       tagId: resolveRecordId({ collection: 'tags', position }),
     })),
-    // Links expenses to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(expenseTags).values(chunk),
   });
   await insertInChunks({
@@ -398,7 +366,6 @@ const seedLinkedRecords = async ({
       viewId: resolveRecordId({ collection: 'views', position }),
       tagId: resolveRecordId({ collection: 'tags', position }),
     })),
-    // Links views to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(viewTags).values(chunk),
   });
 };
@@ -407,7 +374,6 @@ const seedLinkedRecords = async ({
 const assertExportMatches = async (
   expectedRecords: Readonly<Record<Collection, readonly ExportedRecord[]>>,
 ): Promise<void> => {
-  // Sequential like the real client, so a failure names one collection.
   await COLLECTIONS.reduce<Promise<void>>(async (previousCheck, collection) => {
     await previousCheck;
     assert.deepEqual(
@@ -635,7 +601,6 @@ test('GET /api/export/:collection', async (suite) => {
       });
       await assertExportMatches(createLinkedRecords(recordsParams));
 
-      // A cursor is caller-controlled, so naming a foreign record must not widen the scope.
       const foreignCursorPages = await Promise.all(
         COLLECTIONS.map((collection) =>
           readExportPage({

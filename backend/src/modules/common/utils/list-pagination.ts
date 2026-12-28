@@ -5,49 +5,49 @@ import type {
   CursorConditionParams,
   ListCursor,
   ListOrderColumns,
+  ListPage,
   ListPageRows,
   SliceListPageParams,
 } from '../types';
+import { failure, success } from './result';
+import type { Result } from './result';
 
-/**
- * Records per list request. With one extra row to detect a further page, the relation lookups of
- * a page stay under the 100 bound parameters D1 allows per query.
- */
 export const LIST_PAGE_SIZE = 50;
-/** The extra row proves another page exists, so a full last page offers no empty continuation. */
 export const LIST_QUERY_LIMIT = LIST_PAGE_SIZE + 1;
+export const EMPTY_LIST_PAGE: ListPage<never> = { records: [], nextCursor: null };
 
-/** Bounds the decoding work spent on a client-supplied string. */
+const INVALID_CURSOR_ERROR = 'Invalid cursor';
+
 const MAX_CURSOR_LENGTH = 200;
-/** The URL-safe base64 alphabet without padding. */
-const CURSOR_PATTERN = /^[A-Za-z0-9_-]+$/;
-/** Sort time in milliseconds, then the record id. */
-const CURSOR_CONTENT_PATTERN = /^(\d+):(.+)$/;
+const UNPADDED_URL_SAFE_BASE64_PATTERN = /^[A-Za-z0-9_-]+$/;
+const SORT_TIME_AND_ID_PATTERN = /^(\d+):(.+)$/;
 
 /** Packs the position of a page's last record into an opaque, URL-safe string. */
 export const encodeListCursor = ({ sortTime, id }: ListCursor): string =>
   btoa(`${sortTime.getTime()}:${id}`).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 
-/** Reads a cursor back; `null` for anything this server could not have produced. */
-export const decodeListCursor = (encodedCursor: string): ListCursor | null => {
-  // A base64 length of 4n + 1 cannot be decoded, and `atob` would throw on it.
-  const isDecodable =
-    encodedCursor.length <= MAX_CURSOR_LENGTH &&
-    encodedCursor.length % 4 !== 1 &&
-    CURSOR_PATTERN.test(encodedCursor);
-  if (!isDecodable) return null;
+/** Rejects what `atob` would throw on, such as any base64 text of length 4n + 1. */
+const isDecodableCursor = (encodedCursor: string): boolean =>
+  encodedCursor.length <= MAX_CURSOR_LENGTH &&
+  encodedCursor.length % 4 !== 1 &&
+  UNPADDED_URL_SAFE_BASE64_PATTERN.test(encodedCursor);
+
+/** Reads a cursor back; fails for anything this server could not have produced. */
+export const decodeListCursor = (encodedCursor: string): Result<ListCursor> => {
+  if (!isDecodableCursor(encodedCursor)) return failure(INVALID_CURSOR_ERROR);
   const decodedCursor = atob(encodedCursor.replaceAll('-', '+').replaceAll('_', '/'));
-  const [, sortTimeText, id] = CURSOR_CONTENT_PATTERN.exec(decodedCursor) ?? [];
-  if (sortTimeText === undefined || id === undefined) return null;
+  const [, sortTimeText, id] = SORT_TIME_AND_ID_PATTERN.exec(decodedCursor) ?? [];
+  if (sortTimeText === undefined || id === undefined) return failure(INVALID_CURSOR_ERROR);
   const sortTime = new Date(Number(sortTimeText));
-  return Number.isNaN(sortTime.getTime()) ? null : { sortTime, id };
+  return Number.isNaN(sortTime.getTime())
+    ? failure(INVALID_CURSOR_ERROR)
+    : success({ sortTime, id });
 };
 
-/** Validates the `cursor` query parameter of a list endpoint into its position. */
 export const listCursorSchema = z.string().transform((encodedCursor, context): ListCursor => {
-  const cursor = decodeListCursor(encodedCursor);
-  if (cursor !== null) return cursor;
-  context.addIssue({ code: 'custom', message: 'Invalid cursor' });
+  const cursorResult = decodeListCursor(encodedCursor);
+  if (cursorResult.ok) return cursorResult.value;
+  context.addIssue({ code: 'custom', message: cursorResult.error });
   return z.NEVER;
 });
 
@@ -76,7 +76,10 @@ export const createCursorCondition = ({
         ),
       );
 
-/** Cuts the fetched rows to one page and derives where the next page starts. */
+/**
+ * Cuts the fetched rows to one page and derives where the next page starts. The one row fetched
+ * beyond the page proves that another page exists, so a full last page offers no empty one.
+ */
 export const sliceListPage = <TRow extends { readonly id: string }>({
   rows,
   readSortTime,

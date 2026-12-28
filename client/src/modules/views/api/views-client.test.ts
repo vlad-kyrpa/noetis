@@ -25,7 +25,6 @@ interface AnswerCallParams<Body, Value> {
   readonly validator: HttpBodyValidator<Body>;
 }
 
-// What the fake backend replies with: a response body value or an API failure.
 type FakeReply =
   { readonly failure: ApiFailure } | { readonly failure?: undefined; readonly value: unknown };
 
@@ -71,12 +70,10 @@ const createFakeBackend = (
 
   return {
     client: {
-      // Views are only ever deleted with a body of ids.
       delete: async (params) =>
         'body' in params ? answerCall({ ...params, method: HttpMethod.Delete }) : rejectCall(),
       get: rejectCall,
       post: rejectCall,
-      // Answers an update like any other write.
       put: (params) => answerCall({ ...params, method: HttpMethod.Put }),
     },
     sentCalls,

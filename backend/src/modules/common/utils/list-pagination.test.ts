@@ -7,6 +7,7 @@ import {
   listCursorSchema,
   sliceListPage,
 } from './list-pagination';
+import { success } from './result';
 
 /** Builds rows one millisecond apart, newest first, as a list query returns them. */
 const createRows = (count: number): readonly { readonly id: string; readonly updatedAt: Date }[] =>
@@ -19,7 +20,6 @@ const createRows = (count: number): readonly { readonly id: string; readonly upd
 const sliceRows = (count: number): ReturnType<typeof sliceListPage> =>
   sliceListPage({
     rows: createRows(count),
-    // The rows are ordered by their update time.
     readSortTime: (row) => row.updatedAt,
   });
 
@@ -28,7 +28,7 @@ test('decodeListCursor reads what encodeListCursor wrote', () => {
   const cursor = { sortTime: new Date('2026-11-02T12:00:00.123Z'), id: 'a-b:c?>~' };
   const encoded = encodeListCursor(cursor);
   assert.match(encoded, /^[A-Za-z0-9_-]+$/);
-  assert.deepEqual(decodeListCursor(encoded), cursor);
+  assert.deepEqual(decodeListCursor(encoded), success(cursor));
 });
 
 /** Verifies damaged cursors are reported instead of throwing or matching anything. */
@@ -45,7 +45,7 @@ test('decodeListCursor rejects malformed cursors', () => {
     'A'.repeat(600),
   ];
   malformed.forEach((cursor) => {
-    assert.equal(decodeListCursor(cursor), null, cursor);
+    assert.equal(decodeListCursor(cursor).ok, false, cursor);
     assert.equal(listCursorSchema.safeParse(cursor).success, false, cursor);
   });
 });
@@ -54,10 +54,13 @@ test('decodeListCursor rejects malformed cursors', () => {
 test('sliceListPage drops the extra row and continues after the last returned one', () => {
   const { pageRows, nextCursor } = sliceRows(LIST_PAGE_SIZE + 1);
   assert.equal(pageRows.length, LIST_PAGE_SIZE);
-  assert.deepEqual(decodeListCursor(nextCursor ?? ''), {
-    id: `id-${LIST_PAGE_SIZE - 1}`,
-    sortTime: new Date(1_000_000 - (LIST_PAGE_SIZE - 1)),
-  });
+  assert.deepEqual(
+    decodeListCursor(nextCursor ?? ''),
+    success({
+      id: `id-${LIST_PAGE_SIZE - 1}`,
+      sortTime: new Date(1_000_000 - (LIST_PAGE_SIZE - 1)),
+    }),
+  );
 });
 
 /** Verifies an exactly full last page offers no empty continuation. */

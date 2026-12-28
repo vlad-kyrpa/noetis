@@ -5,7 +5,8 @@ import { ViewFormState } from '../types';
 import type { UseViewFormParams, ViewFormModel, ViewType } from '../types';
 
 // Owns the create and edit view forms: values, the saved form of the tags, feedback, and
-// submit. With one allowed type the form never shows a picker.
+// submit. With one allowed type the form never shows a picker. Initial values are read once, on
+// mount.
 export function useViewForm({
   initialValues,
   onSaved,

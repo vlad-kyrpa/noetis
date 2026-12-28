@@ -24,7 +24,6 @@ const createCacheWithClock = (): { cache: ResponseCache; clock: FakeClock } => {
   return {
     cache: createResponseCache({
       lifetimeMs: LIFETIME_MS,
-      // Follows the clock the test moves.
       now: () => clock.current,
     }),
     clock,

@@ -14,23 +14,17 @@ import {
 import { createApiTestContext, type ApiTestContext } from '../api-test-context';
 import { seedOtherUser } from '../fixtures';
 
-/** The page size the list endpoints promise. */
 const PAGE_SIZE = 50;
-/** Spans three pages, the last one partial. */
 const RECORD_COUNT = 120;
-/** Rows per insert, so no statement exceeds the 100 bound parameters D1 allows. */
 const SEED_CHUNK_SIZE = 10;
-/** Records sharing one timestamp, more than a page so ties cross page boundaries. */
 const TIE_GROUP_SIZE = 70;
 const BASE_TIME = Date.parse('2026-11-01T00:00:00.000Z');
 const OWNER_ID = 'e2e-test-user';
 const FOREIGN_ID = 'e2e-other-user';
 
-/** The collections whose lists are paged. */
 const ListArea = { Tasks: 'tasks', Notes: 'notes', Expenses: 'expenses' } as const;
 type ListArea = (typeof ListArea)[keyof typeof ListArea];
 
-/** One record to store; the sort time becomes both timestamps unless the list ignores one. */
 interface SeedRecord {
   readonly id: string;
   readonly userId: string;
@@ -38,20 +32,17 @@ interface SeedRecord {
   readonly sortTime: number;
 }
 
-/** The parts of a listed record the pagination checks read. */
 interface ListedRecord {
   readonly id: string;
   readonly userId: string;
   readonly tags: readonly string[];
 }
 
-/** One decoded list response. */
 interface ListPage {
   readonly records: readonly ListedRecord[];
   readonly nextCursor: string | null;
 }
 
-/** Holds the one Worker/D1 harness shared by these sequential cases. */
 const testState: { context: ApiTestContext | null } = { context: null };
 
 /** Returns the started harness or fails clearly if the lifecycle hooks are misconfigured. */
@@ -60,12 +51,10 @@ const getContext = (): ApiTestContext => {
   return testState.context;
 };
 
-/** Starts and migrates the Worker once before this module's tests run. */
 before(async (): Promise<void> => {
   testState.context = await createApiTestContext();
 });
 
-/** Stops the shared Worker after every case has completed. */
 after(async (): Promise<void> => {
   await testState.context?.close();
 });
@@ -76,7 +65,6 @@ const splitIntoChunks = <T>(rows: readonly T[]): readonly (readonly T[])[] =>
     rows.slice(index * SEED_CHUNK_SIZE, (index + 1) * SEED_CHUNK_SIZE),
   );
 
-/** Names the rows to store and how one group of them is inserted. */
 interface InsertInChunksParams<T> {
   readonly rows: readonly T[];
   readonly insert: (rows: T[]) => PromiseLike<unknown>;
@@ -90,16 +78,13 @@ const insertInChunks = async <T>(params: InsertInChunksParams<T>): Promise<void>
   );
 };
 
-/** Describes the records one area should hold. */
 interface SeedAreaParams {
   readonly context: ApiTestContext;
   readonly records: readonly SeedRecord[];
   readonly taggedIds: readonly string[];
 }
 
-/** Stores records of one area together with their tag links. */
 const AREA_TO_SEED: Readonly<Record<ListArea, (params: SeedAreaParams) => Promise<void>>> = {
-  // Tasks are listed by update time, so that is where the sort time goes.
   [ListArea.Tasks]: async ({ context: { database }, records, taggedIds }) => {
     await insertInChunks({
       rows: records.map(({ id, userId, text, sortTime }) => ({
@@ -110,16 +95,13 @@ const AREA_TO_SEED: Readonly<Record<ListArea, (params: SeedAreaParams) => Promis
         createdAt: new Date(BASE_TIME),
         updatedAt: new Date(sortTime),
       })),
-      // Stored first, because the links below refer to these tasks.
       insert: (rows) => database.insert(tasks).values(rows),
     });
     await insertInChunks({
       rows: taggedIds.map((taskId) => ({ taskId, tagId: 'tag-even' })),
-      // Tags some tasks, so the tag and view filters have something to find.
       insert: (rows) => database.insert(taskTags).values(rows),
     });
   },
-  // Notes are listed by update time, so that is where the sort time goes.
   [ListArea.Notes]: async ({ context: { database }, records, taggedIds }) => {
     await insertInChunks({
       rows: records.map(({ id, userId, text, sortTime }) => ({
@@ -130,16 +112,13 @@ const AREA_TO_SEED: Readonly<Record<ListArea, (params: SeedAreaParams) => Promis
         createdAt: new Date(BASE_TIME),
         updatedAt: new Date(sortTime),
       })),
-      // Stored first, because the links below refer to these notes.
       insert: (rows) => database.insert(notes).values(rows),
     });
     await insertInChunks({
       rows: taggedIds.map((noteId) => ({ noteId, tagId: 'tag-even' })),
-      // Tags some notes, so the tag and view filters have something to find.
       insert: (rows) => database.insert(noteTags).values(rows),
     });
   },
-  // Expenses are listed by creation time, so that is where the sort time goes.
   [ListArea.Expenses]: async ({ context: { database }, records, taggedIds }) => {
     await insertInChunks({
       rows: records.map(({ id, userId, text, sortTime }) => ({
@@ -150,18 +129,15 @@ const AREA_TO_SEED: Readonly<Record<ListArea, (params: SeedAreaParams) => Promis
         createdAt: new Date(sortTime),
         updatedAt: new Date(BASE_TIME),
       })),
-      // Stored first, because the links below refer to these expenses.
       insert: (rows) => database.insert(expenses).values(rows),
     });
     await insertInChunks({
       rows: taggedIds.map((expenseId) => ({ expenseId, tagId: 'tag-even' })),
-      // Tags some expenses, so the tag and view filters have something to find.
       insert: (rows) => database.insert(expenseTags).values(rows),
     });
   },
 };
 
-/** Maps each area to the saved-view type and text filter its list accepts. */
 const AREA_TO_FILTERS = {
   [ListArea.Tasks]: { viewType: 'task', textParameter: 'title' },
   [ListArea.Notes]: { viewType: 'note', textParameter: 'text' },
@@ -180,13 +156,12 @@ const createDistinctRecords = (count: number): readonly SeedRecord[] =>
     sortTime: BASE_TIME + index,
   }));
 
-/** The expected list order: newest first, then the greater id. */
+/** The expected list order: cursorBeforeEveryRecord first, then the greater id. */
 const sortIntoListOrder = (records: readonly SeedRecord[]): readonly string[] =>
   [...records]
     .sort((left, right) => right.sortTime - left.sortTime || (left.id < right.id ? 1 : -1))
     .map((record) => record.id);
 
-/** Describes the stored records and the check that reads them. */
 interface CheckWithRecordsParams {
   readonly area: ListArea;
   readonly records: readonly SeedRecord[];
@@ -220,7 +195,6 @@ const checkWithRecords = async (params: CheckWithRecordsParams): Promise<void> =
   }
 };
 
-/** Identifies one list request. */
 interface FetchPageParams {
   readonly context: ApiTestContext;
   readonly area: ListArea;
@@ -234,7 +208,6 @@ const fetchPage = async (params: FetchPageParams): Promise<ListPage> => {
   return ((await response.json()) as { readonly value: ListPage }).value;
 };
 
-/** Adds where a walk through the list starts. */
 interface WalkPagesParams extends FetchPageParams {
   readonly cursor?: string;
 }
@@ -253,7 +226,6 @@ const walkPages = async (params: WalkPagesParams): Promise<readonly ListPage[]> 
 const collectListedIds = (pages: readonly ListPage[]): readonly string[] =>
   pages.flatMap((page) => page.records.map((record) => record.id));
 
-/** Runs the same paging guarantees against every list. */
 Object.values(ListArea).forEach((area) => {
   test(`GET /api/${area} pagination`, async (suite) => {
     await suite.test('walks every page without gaps or repeats, with relations', async () => {
@@ -263,7 +235,6 @@ Object.values(ListArea).forEach((area) => {
         area,
         records,
         taggedIds,
-        // Every page is full except the last, and tags stay with their record.
         check: async (context) => {
           const pages = await walkPages({ context, area, query: '' });
           assert.deepEqual(
@@ -288,7 +259,6 @@ Object.values(ListArea).forEach((area) => {
       await checkWithRecords({
         area,
         records,
-        // Order must be stable even when many records share a time.
         check: async (context) => {
           assert.deepEqual(
             collectListedIds(await walkPages({ context, area, query: '' })),
@@ -305,7 +275,6 @@ Object.values(ListArea).forEach((area) => {
         area,
         records,
         taggedIds,
-        // Each filter must hold on later pages, not only on the first.
         check: async (context) => {
           const tagged = sortIntoListOrder(
             records.filter((record) => taggedIds.includes(record.id)),
@@ -330,7 +299,6 @@ Object.values(ListArea).forEach((area) => {
       await checkWithRecords({
         area,
         records: createDistinctRecords(PAGE_SIZE),
-        // A full last page must not promise another one.
         check: async (context) => {
           const page = await fetchPage({ context, area, query: '' });
           assert.equal(page.records.length, PAGE_SIZE);
@@ -347,16 +315,22 @@ Object.values(ListArea).forEach((area) => {
       await checkWithRecords({
         area,
         records,
-        // Neither a plain walk nor a crafted cursor may widen the scope.
         check: async (context) => {
           const pages = await walkPages({ context, area, query: '' });
           assert.deepEqual(
             collectListedIds(pages),
             sortIntoListOrder(records.filter((record) => record.userId === OWNER_ID)),
           );
-          // A cursor taken before every foreign record still returns only owned ones.
-          const newest = btoa(`${BASE_TIME + RECORD_COUNT}:zzz`).replace(/=+$/, '');
-          const fromCursor = await walkPages({ context, area, query: '', cursor: newest });
+          const cursorBeforeEveryRecord = btoa(`${BASE_TIME + RECORD_COUNT}:zzz`).replace(
+            /=+$/,
+            '',
+          );
+          const fromCursor = await walkPages({
+            context,
+            area,
+            query: '',
+            cursor: cursorBeforeEveryRecord,
+          });
           assert.ok(
             fromCursor.every((page) => page.records.every((record) => record.userId === OWNER_ID)),
           );

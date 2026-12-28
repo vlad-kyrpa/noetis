@@ -6,7 +6,6 @@ export type HttpValidationIssues = Record<string, string>;
 
 export type HttpBodyValidator<BodyType> = (body: BodyType) => HttpValidationIssues;
 
-// Names a group of cached GET responses, so a mutation can drop exactly what it made stale.
 export enum CacheKey {
   Tasks = 'tasks',
   Notes = 'notes',
@@ -25,7 +24,6 @@ export interface HttpBodyRequestParams<BodyType> extends HttpRequestParams {
   validator: HttpBodyValidator<BodyType>;
 }
 
-// Accepted by every mutation: the cached groups it makes stale.
 export interface HttpMutationOptions {
   readonly clearCacheKeys?: readonly CacheKey[];
 }
@@ -34,7 +32,6 @@ export type HttpPostParams<BodyType> = HttpBodyRequestParams<BodyType> & HttpMut
 
 export type HttpPutParams<BodyType> = HttpBodyRequestParams<BodyType> & HttpMutationOptions;
 
-// Caching is opt-in: a GET without a key always reaches the server.
 export interface HttpGetParams extends HttpRequestParams {
   readonly cacheKey?: CacheKey;
 }
@@ -105,13 +102,11 @@ export type ApiFailure =
 
 export type Decoder<Value> = (value: unknown) => Value | undefined;
 
-// One page of a list endpoint; a `null` cursor means there are no further records.
 export interface RecordPage<Value> {
   readonly nextCursor: string | null;
   readonly records: readonly Value[];
 }
 
-// Names which page of a list to read; without a cursor it is the first one.
 export interface ListPageParams<Query> {
   readonly cursor?: string;
   readonly query: Query;

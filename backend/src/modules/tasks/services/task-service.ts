@@ -4,6 +4,7 @@ import { notes, taskLinks, taskNotes, taskTags, tasks } from '../../../database/
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
 import {
+  EMPTY_LIST_PAGE,
   LIST_QUERY_LIMIT,
   createCursorCondition,
   createListOrder,
@@ -19,7 +20,6 @@ import { attachTaskRelations } from './attach-task-relations';
 
 /** The saved-view type whose tags may scope a task search. */
 const TASK_VIEW_TYPE: ViewType = 'task';
-/** Most recently changed tasks come first. */
 const TASK_LIST_ORDER = { sortColumn: tasks.updatedAt, idColumn: tasks.id };
 
 /** Replaces the task's tag links after resolving labels to the user's tag records. */
@@ -189,7 +189,7 @@ export const taskServiceFactory = (params: {
       }),
     // Reads one bounded page, so a long history never exceeds the query limits.
     find: async ({ cursor, ...filters }) => {
-      const requiredTagIds = await resolveRequiredTagIds({
+      const requiredTagIdsResult = await resolveRequiredTagIds({
         database,
         directTagIds: filters.tagId === undefined ? [] : [filters.tagId],
         labels: filters.tags,
@@ -197,7 +197,7 @@ export const taskServiceFactory = (params: {
         viewId: filters.viewId,
         viewType: TASK_VIEW_TYPE,
       });
-      if (requiredTagIds === null) return { records: [], nextCursor: null };
+      if (!requiredTagIdsResult.ok) return EMPTY_LIST_PAGE;
       // ISO dates compare correctly as strings, so ranges need no date parsing.
       const conditions = [
         eq(tasks.userId, userId),
@@ -206,7 +206,7 @@ export const taskServiceFactory = (params: {
           linkTable: taskTags,
           linkTagColumn: taskTags.tagId,
           recordIdColumn: tasks.id,
-          tagIds: requiredTagIds,
+          tagIds: requiredTagIdsResult.value,
         }),
         filters.title === undefined
           ? undefined
@@ -225,7 +225,6 @@ export const taskServiceFactory = (params: {
         .limit(LIST_QUERY_LIMIT);
       const { pageRows, nextCursor } = sliceListPage({
         rows,
-        // The cursor must continue from the column the list is ordered by: when the task changed.
         readSortTime: (row) => row.updatedAt,
       });
       return { records: await attachTaskRelations({ database, rows: pageRows }), nextCursor };

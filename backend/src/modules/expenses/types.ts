@@ -46,9 +46,7 @@ export interface ExpenseSummary {
   readonly spent: number;
 }
 
-/** Defines one list request: the filters plus the position to continue after. */
 export interface ExpenseListQuery extends ExpenseFilters {
-  /** Absent for the first page. */
   readonly cursor?: ListCursor;
 }
 
@@ -65,7 +63,6 @@ export interface ExpensesService {
   summarize(filters: ExpenseFilters): Promise<ExpenseSummary>;
 }
 
-/** Names the stored records to complete; at most 100, the D1 limit of bound parameters. */
 export interface AttachExpenseTagsParams<TRow> {
   readonly database: Database;
   readonly rows: readonly TRow[];

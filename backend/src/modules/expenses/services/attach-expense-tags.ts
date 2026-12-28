@@ -3,7 +3,10 @@ import { expenseTags, tags } from '../../../database/schema';
 import { groupValuesByOwner, readOwnedValues } from '../../common/utils/owned-values';
 import type { AttachExpenseTagsParams, ExpenseRecord } from '../types';
 
-/** Adds the public tag labels to stored records in one query, whatever their count. */
+/**
+ * Adds the public tag labels to stored records in one query, whatever their count.
+ * Takes at most 100 of them, the D1 limit of bound parameters, so list pages stay below it.
+ */
 export const attachExpenseTags = async <TRow extends { readonly id: string }>({
   database,
   rows,

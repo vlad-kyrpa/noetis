@@ -13,7 +13,6 @@ interface ViewEditNoticeContent {
   readonly tone: Tone;
 }
 
-// What stands in for the form until there is a view to edit.
 const VIEW_EDIT_STATE_TO_NOTICE: Readonly<
   Record<Exclude<ViewEditStateKind, ViewEditStateKind.Ready>, ViewEditNoticeContent>
 > = {

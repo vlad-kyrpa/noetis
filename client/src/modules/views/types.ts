@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import type { HttpValidationIssues } from '../../common/api/types';
 import type { BackendResult } from '../../common/backend-client/types';
 import type { LoadState } from '../../common/load-state/types';
@@ -40,7 +41,6 @@ export interface ListViewsParams {
 export enum SaveViewFailureKind {
   DuplicateTitle,
   Invalid,
-  // The edited view was deleted meanwhile, or belongs to someone else.
   Missing,
   Network,
   Unknown,
@@ -69,7 +69,6 @@ export interface UpdateViewParams {
   readonly input: ViewInput;
 }
 
-// The write model of `DELETE /views`.
 export interface RemoveViewsInput {
   readonly ids: readonly ViewId[];
 }
@@ -77,7 +76,6 @@ export interface RemoveViewsInput {
 export interface ViewsClient {
   create: (input: ViewInput) => Promise<Result<View, SaveViewFailure>>;
   list: (params: ListViewsParams) => BackendResult<readonly View[]>;
-  // Deleting a view never deletes its records.
   remove: (ids: readonly ViewId[]) => Promise<Result<readonly ViewId[], DeleteViewFailure>>;
   update: (params: UpdateViewParams) => Promise<Result<View, SaveViewFailure>>;
 }
@@ -90,10 +88,8 @@ export interface CreateViewPageProps {
 }
 
 export interface UseViewFormParams {
-  // Read once when the form mounts.
   readonly initialValues: ViewFormValues;
   readonly onSaved: (view: View) => void;
-  // Creates or updates; must be stable (memoized).
   readonly saveView: (input: ViewInput) => Promise<Result<View, SaveViewFailure>>;
   readonly types: readonly ViewType[];
 }
@@ -150,11 +146,9 @@ export interface FindViewParams {
 }
 
 export interface ResolveViewEditStateParams extends FindViewParams {
-  // Built-in views share the route but can never be edited.
   readonly isBuiltInView: boolean;
 }
 
-// What the edit page can show for the view id in its URL.
 export enum ViewEditStateKind {
   Failed,
   Loading,
@@ -170,7 +164,6 @@ export type ViewEditState =
 
 export interface EditViewPageProps extends ResolveViewEditStateParams {
   readonly onCancel: () => void;
-  // Reloads the views list after it failed.
   readonly onRetry: () => void;
   readonly onSaved: (view: View) => void;
 }
@@ -181,28 +174,29 @@ export enum ViewDeletionPhase {
   Deleting,
 }
 
-// The delete confirmation, tied to the view it was opened on.
 export interface ViewDeletionState {
   readonly failureMessage: string | null;
   readonly phase: ViewDeletionPhase;
   readonly viewId: ViewId;
 }
 
+export interface ViewDeletionModel {
+  readonly deletion: ViewDeletionState;
+  readonly setDeletion: Dispatch<SetStateAction<ViewDeletionState>>;
+}
+
 export interface ResolveViewDeletionParams {
   readonly deletion: ViewDeletionState;
-  // The view open now.
   readonly viewId: ViewId;
 }
 
 export interface UseViewActionsParams extends FindViewParams {
-  // Where to go once the open view is gone.
   readonly areaRootPath: string;
   readonly editPath: string;
   readonly reloadViews: () => void;
 }
 
 export interface ViewActionsProps {
-  // False until the view is loaded, which disables both actions.
   readonly isViewAvailable: boolean;
   readonly isDeleting: boolean;
   readonly onDelete: () => void;
@@ -218,7 +212,6 @@ export interface DeleteViewConfirmationProps {
 }
 
 export interface ViewActionsModel {
-  // `null` while no deletion was asked for.
   readonly confirmation: DeleteViewConfirmationProps | null;
   readonly menu: ViewActionsProps;
 }
