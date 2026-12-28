@@ -126,6 +126,7 @@ export function ViewExpensesPage(): ReactElement {
   });
   const actions =
     selection.kind === ExpenseSelectionKind.Custom ? <ViewActions {...viewActions.menu} /> : null;
+  const isDeleteConfirmationOpen = viewActions.confirmation !== null;
 
   return (
     <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
@@ -143,9 +144,7 @@ export function ViewExpensesPage(): ReactElement {
           />
         }
       />
-      {viewActions.confirmation !== null && (
-        <DeleteViewConfirmation {...viewActions.confirmation} />
-      )}
+      {isDeleteConfirmationOpen && <DeleteViewConfirmation {...viewActions.confirmation} />}
       <ExpenseTotals onRetry={summary.reload} state={summary.state} summary={summary.value} />
       <ExpenseList
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}

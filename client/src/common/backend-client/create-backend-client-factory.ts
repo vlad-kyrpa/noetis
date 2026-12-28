@@ -62,6 +62,7 @@ export const createBackendClientFactory =
               path: resolveEndpointPath(requestParams.path),
             }),
         }),
+      // Reads through the shared flow; only a caller-supplied cache key lets the answer be reused.
       get: ({ authenticate, cacheKey, decode, headers, path, query }) =>
         sendModuleRequest({
           authenticate,

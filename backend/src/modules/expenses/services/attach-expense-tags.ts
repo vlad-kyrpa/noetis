@@ -1,14 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { expenseTags, tags } from '../../../database/schema';
-import type { Database } from '../../Database';
 import { groupValuesByOwner, readOwnedValues } from '../../common/utils/owned-values';
-import type { ExpenseRecord } from '../types';
-
-/** Names the stored records to complete; at most 100, the D1 limit of bound parameters. */
-export interface AttachExpenseTagsParams<TRow> {
-  readonly database: Database;
-  readonly rows: readonly TRow[];
-}
+import type { AttachExpenseTagsParams, ExpenseRecord } from '../types';
 
 /** Adds the public tag labels to stored records in one query, whatever their count. */
 export const attachExpenseTags = async <TRow extends { readonly id: string }>({

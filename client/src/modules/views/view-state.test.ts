@@ -9,8 +9,13 @@ import { findLoadedView, resolveViewEditState } from './view-lookup';
 
 const VIEW: View = { id: 'view-1', tags: ['work', 'urgent'], title: 'Work', type: ViewType.Task };
 
+interface CreateSnapshotParams {
+  readonly state: LoadState;
+  readonly views?: readonly View[];
+}
+
 // The views list as the outlet context would hand it over.
-const createSnapshot = (state: LoadState, views: readonly View[] = []): SavedViewsSnapshot => ({
+const createSnapshot = ({ state, views = [] }: CreateSnapshotParams): SavedViewsSnapshot => ({
   state,
   views,
 });
@@ -21,9 +26,18 @@ const resolveCustomState = (views: SavedViewsSnapshot): ViewEditStateKind =>
 
 /** Protects deep links and refreshes, where the list arrives after the page. */
 test('the edit page waits for the list, reports its failure, or misses the view', () => {
-  assert.equal(resolveCustomState(createSnapshot(LoadState.Loading)), ViewEditStateKind.Loading);
-  assert.equal(resolveCustomState(createSnapshot(LoadState.Failed)), ViewEditStateKind.Failed);
-  assert.equal(resolveCustomState(createSnapshot(LoadState.Ready)), ViewEditStateKind.Missing);
+  assert.equal(
+    resolveCustomState(createSnapshot({ state: LoadState.Loading })),
+    ViewEditStateKind.Loading,
+  );
+  assert.equal(
+    resolveCustomState(createSnapshot({ state: LoadState.Failed })),
+    ViewEditStateKind.Failed,
+  );
+  assert.equal(
+    resolveCustomState(createSnapshot({ state: LoadState.Ready })),
+    ViewEditStateKind.Missing,
+  );
 });
 
 /** Protects typed input: a reload keeps the previous list, so the form stays mounted. */
@@ -33,7 +47,7 @@ test('the edit page is ready whenever the view is in the snapshot', () => {
       resolveViewEditState({
         isBuiltInView: false,
         viewId: VIEW.id,
-        views: createSnapshot(state, [VIEW]),
+        views: createSnapshot({ state, views: [VIEW] }),
       }),
       { kind: ViewEditStateKind.Ready, view: VIEW },
     );
@@ -45,7 +59,7 @@ test('built-in view ids are missing', () => {
   const editState = resolveViewEditState({
     isBuiltInView: true,
     viewId: 'all',
-    views: createSnapshot(LoadState.Loading),
+    views: createSnapshot({ state: LoadState.Loading }),
   });
 
   assert.equal(editState.kind, ViewEditStateKind.Missing);
@@ -53,12 +67,13 @@ test('built-in view ids are missing', () => {
 
 /** Protects the menu actions from running on a view that is not (yet) there. */
 test('findLoadedView only finds views of a ready list', () => {
+  // Looks for the same view in every snapshot.
   const findIn = (views: SavedViewsSnapshot): View | undefined =>
     findLoadedView({ viewId: VIEW.id, views });
 
-  assert.equal(findIn(createSnapshot(LoadState.Ready, [VIEW])), VIEW);
-  assert.equal(findIn(createSnapshot(LoadState.Loading, [VIEW])), undefined);
-  assert.equal(findIn(createSnapshot(LoadState.Ready)), undefined);
+  assert.equal(findIn(createSnapshot({ state: LoadState.Ready, views: [VIEW] })), VIEW);
+  assert.equal(findIn(createSnapshot({ state: LoadState.Loading, views: [VIEW] })), undefined);
+  assert.equal(findIn(createSnapshot({ state: LoadState.Ready })), undefined);
 });
 
 /** Protects the prefill of the edit form. */

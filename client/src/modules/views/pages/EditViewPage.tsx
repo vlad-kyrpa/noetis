@@ -8,9 +8,14 @@ import { resolveViewEditState } from '../view-lookup';
 
 const HEADING = 'Edit view';
 
+interface ViewEditNoticeContent {
+  readonly message: string;
+  readonly tone: Tone;
+}
+
 // What stands in for the form until there is a view to edit.
 const VIEW_EDIT_STATE_TO_NOTICE: Readonly<
-  Record<Exclude<ViewEditStateKind, ViewEditStateKind.Ready>, { message: string; tone: Tone }>
+  Record<Exclude<ViewEditStateKind, ViewEditStateKind.Ready>, ViewEditNoticeContent>
 > = {
   [ViewEditStateKind.Failed]: { message: 'Could not load your views.', tone: Tone.Danger },
   [ViewEditStateKind.Loading]: { message: 'Loading view…', tone: Tone.Info },
@@ -52,10 +57,11 @@ export function EditViewPage({
   views,
 }: EditViewPageProps): ReactElement {
   const editState = resolveViewEditState({ isBuiltInView, viewId, views });
+  const isViewReady = editState.kind === ViewEditStateKind.Ready;
 
   return (
     <ViewFormPanel heading={HEADING}>
-      {editState.kind === ViewEditStateKind.Ready ? (
+      {isViewReady ? (
         <EditViewForm
           key={editState.view.id}
           onCancel={onCancel}

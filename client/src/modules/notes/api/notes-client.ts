@@ -19,8 +19,10 @@ const createNotesClient = (client: BackendClient): NotesClient => ({
       path: NOTES_ROOT,
       validator: validateNoteInput,
     }),
+  // Reads one note for its details page.
   get: (id) =>
     client.get({ cacheKey: CacheKey.Notes, decode: decodeNote, path: encodeURIComponent(id) }),
+  // Reads one page of notes; the cursor continues a previous page.
   list: ({ cursor, query }) =>
     client.get({
       cacheKey: CacheKey.Notes,

@@ -23,6 +23,7 @@ export function DeleteViewConfirmation({
   onConfirm,
   viewTitle,
 }: DeleteViewConfirmationProps): ReactElement {
+  const hasFailed = failureMessage !== null;
   const confirmLabel = isDeleting ? 'Deleting…' : 'Delete';
 
   return (
@@ -34,7 +35,7 @@ export function DeleteViewConfirmation({
       py={Space.S3}
       role="group"
     >
-      {failureMessage !== null && <Alert tone={Tone.Danger}>{failureMessage}</Alert>}
+      {hasFailed && <Alert tone={Tone.Danger}>{failureMessage}</Alert>}
       <Text id={QUESTION_ID}>
         Delete the view “{viewTitle}”? Its records are kept; only the view is removed.
       </Text>

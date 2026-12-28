@@ -1,14 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { tags, taskLinks, taskNotes, taskTags } from '../../../database/schema';
-import type { Database } from '../../Database';
 import { groupValuesByOwner, readOwnedValues } from '../../common/utils/owned-values';
-import type { Task } from '../types';
-
-/** Names the stored tasks to complete; at most 100, the D1 limit of bound parameters. */
-export interface AttachTaskRelationsParams<TRow> {
-  readonly database: Database;
-  readonly rows: readonly TRow[];
-}
+import type { AttachTaskRelationsParams, Task } from '../types';
 
 /** Adds the documented relation fields to stored tasks in three queries, whatever their count. */
 export const attachTaskRelations = async <TRow extends { readonly id: string }>({

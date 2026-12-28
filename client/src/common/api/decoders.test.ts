@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { decodePageOf, isStringArray } from './decoders';
 import type { Decoder } from './types';
 
+// The simplest item decoder, so only the page handling is under test.
 const decodeLabel: Decoder<string> = (value) => (typeof value === 'string' ? value : undefined);
 const decodeLabelPage = decodePageOf(decodeLabel);
 

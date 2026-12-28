@@ -12,19 +12,24 @@ const INVALID_MESSAGE = 'Could not delete the view.';
 const API_FAILURE_TO_DELETE_VIEW_FAILURE: Readonly<
   Record<ApiFailureKind, (failure: ApiFailure) => DeleteViewFailure>
 > = {
+  // Refused before sending, e.g. without any id.
   [ApiFailureKind.Validation]: (failure) => ({
     issues: 'issues' in failure ? failure.issues : {},
     kind: DeleteViewFailureKind.Invalid,
   }),
+  // Retrying cannot help until the user signs in again.
   [ApiFailureKind.Unauthorized]: () => ({
     kind: DeleteViewFailureKind.Unknown,
     message: AUTHORIZATION_MESSAGE,
   }),
+  // The server knows best why it refused, so its message is kept.
   [ApiFailureKind.Http]: (failure) => ({
     kind: DeleteViewFailureKind.Unknown,
     message: 'message' in failure ? failure.message : UNEXPECTED_RESPONSE_MESSAGE,
   }),
+  // Worth a retry once the connection is back.
   [ApiFailureKind.Network]: () => ({ kind: DeleteViewFailureKind.Network }),
+  // The delete may have worked, but its answer cannot be trusted.
   [ApiFailureKind.Decode]: () => ({
     kind: DeleteViewFailureKind.Unknown,
     message: UNEXPECTED_RESPONSE_MESSAGE,
@@ -39,8 +44,11 @@ export const toDeleteViewFailure = (failure: ApiFailure): DeleteViewFailure =>
 const DELETE_VIEW_FAILURE_TO_MESSAGE: Readonly<
   Record<DeleteViewFailureKind, (failure: DeleteViewFailure) => string>
 > = {
+  // Field issues mean nothing in a confirmation without fields.
   [DeleteViewFailureKind.Invalid]: () => INVALID_MESSAGE,
+  // Points at the connection rather than the view.
   [DeleteViewFailureKind.Network]: () => NETWORK_MESSAGE,
+  // Shows the most specific reason available.
   [DeleteViewFailureKind.Unknown]: (failure) =>
     'message' in failure ? failure.message : UNEXPECTED_RESPONSE_MESSAGE,
 };

@@ -78,6 +78,7 @@ export function ViewNotesPage(): ReactElement {
   });
   const title = resolveViewTitle({ viewId, views });
   const actions = isNoteBuiltInViewId(viewId) ? null : <ViewActions {...viewActions.menu} />;
+  const isDeleteConfirmationOpen = viewActions.confirmation !== null;
 
   return (
     <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
@@ -88,9 +89,7 @@ export function ViewNotesPage(): ReactElement {
         search={search}
         title={<Heading.H3 id={PANEL_HEADING_ID}>{title}</Heading.H3>}
       />
-      {viewActions.confirmation !== null && (
-        <DeleteViewConfirmation {...viewActions.confirmation} />
-      )}
+      {isDeleteConfirmationOpen && <DeleteViewConfirmation {...viewActions.confirmation} />}
       <NoteList
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}
         notes={noteList.records}

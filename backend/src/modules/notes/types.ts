@@ -1,3 +1,4 @@
+import type { Database } from '../Database';
 import type { ListCursor, ListPage } from '../common/types';
 /** Represents a fully hydrated note returned from the Notes module. */
 export interface Note {
@@ -64,3 +65,9 @@ export interface NotesService {
   find(query: NoteListQuery): Promise<ListPage<NoteSummary>>;
 }
 import type { Result } from '../common/utils/result';
+
+/** Names the stored notes to complete; at most 100, the D1 limit of bound parameters. */
+export interface AttachNoteRelationsParams<TRow> {
+  readonly database: Database;
+  readonly rows: readonly TRow[];
+}

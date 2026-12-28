@@ -20,20 +20,25 @@ const HTTP_STATUS_TO_SAVE_VIEW_FAILURE: Readonly<Record<number, SaveViewFailure>
 const API_FAILURE_TO_SAVE_VIEW_FAILURE: Readonly<
   Record<ApiFailureKind, (failure: ApiFailure) => SaveViewFailure>
 > = {
+  // Keeps the issues so each one lands on its field.
   [ApiFailureKind.Validation]: (failure) => ({
     issues: 'issues' in failure ? failure.issues : {},
     kind: SaveViewFailureKind.Invalid,
   }),
+  // Retrying cannot help until the user signs in again.
   [ApiFailureKind.Unauthorized]: () => ({
     kind: SaveViewFailureKind.Unknown,
     message: AUTHORIZATION_MESSAGE,
   }),
+  // Separates the refusals the form can explain from the rest.
   [ApiFailureKind.Http]: (failure) =>
     ('status' in failure ? HTTP_STATUS_TO_SAVE_VIEW_FAILURE[failure.status] : undefined) ?? {
       kind: SaveViewFailureKind.Unknown,
       message: 'message' in failure ? failure.message : UNEXPECTED_RESPONSE_MESSAGE,
     },
+  // Worth a retry once the connection is back.
   [ApiFailureKind.Network]: () => ({ kind: SaveViewFailureKind.Network }),
+  // The save may have worked, but its answer cannot be trusted.
   [ApiFailureKind.Decode]: () => ({
     kind: SaveViewFailureKind.Unknown,
     message: UNEXPECTED_RESPONSE_MESSAGE,

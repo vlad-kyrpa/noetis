@@ -162,6 +162,7 @@ export const expenseServiceFactory = (params: {
           .where(and(eq(expenses.userId, userId), inArray(expenses.id, ids))),
       }),
 
+    // Reads one bounded page, so a long history never exceeds the query limits.
     find: async ({ cursor, ...filters }) => {
       const conditions = await resolveFilterConditions({ database, filters, userId });
       if (conditions === null) return { records: [], nextCursor: null };
@@ -173,6 +174,7 @@ export const expenseServiceFactory = (params: {
         .limit(LIST_QUERY_LIMIT);
       const { pageRows, nextCursor } = sliceListPage({
         rows,
+        // The cursor must continue from the column the list is ordered by: when the money moved.
         readSortTime: (row) => row.createdAt,
       });
       return { records: await attachExpenseTags({ database, rows: pageRows }), nextCursor };

@@ -1,3 +1,4 @@
+import type { Database } from '../Database';
 import type { ListCursor, ListPage } from '../common/types';
 /** Limits task lifecycle state to the values described by the domain. */
 export type TaskStatus = 'undone' | 'inProgress' | 'done';
@@ -69,3 +70,9 @@ export interface TasksService {
   }): Promise<Result<string>>;
 }
 import type { Result } from '../common/utils/result';
+
+/** Names the stored tasks to complete; at most 100, the D1 limit of bound parameters. */
+export interface AttachTaskRelationsParams<TRow> {
+  readonly database: Database;
+  readonly rows: readonly TRow[];
+}
