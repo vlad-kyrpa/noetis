@@ -96,7 +96,10 @@ export const notes = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
-  (table) => [index('notes_title_index').on(table.title)],
+  (table) => [
+    index('notes_title_index').on(table.title),
+    index('notes_user_updated_at_id_index').on(table.userId, table.updatedAt, table.id),
+  ],
 );
 /** Stores task content and its lifecycle state. */
 export const tasks = sqliteTable(
@@ -116,6 +119,7 @@ export const tasks = sqliteTable(
   (table) => [
     index('tasks_title_index').on(table.title),
     index('tasks_status_index').on(table.status),
+    index('tasks_user_updated_at_id_index').on(table.userId, table.updatedAt, table.id),
   ],
 );
 /** Associates tasks with any number of reusable user tags. */
@@ -205,7 +209,10 @@ export const expenses = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
-  (table) => [index('expenses_created_at_index').on(table.createdAt)],
+  (table) => [
+    index('expenses_created_at_index').on(table.createdAt),
+    index('expenses_user_created_at_id_index').on(table.userId, table.createdAt, table.id),
+  ],
 );
 /** Associates expenses with any number of reusable user tags. */
 export const expenseTags = sqliteTable(
