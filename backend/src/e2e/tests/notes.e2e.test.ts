@@ -60,9 +60,9 @@ test('GET /api/notes', async (suite) => {
         }),
       });
       const payload = (await (await context.fetch('/api/notes')).json()) as {
-        readonly value: readonly unknown[];
+        readonly value: { readonly records: readonly unknown[] };
       };
-      assert.deepEqual(payload.value, []);
+      assert.deepEqual(payload.value.records, []);
     } finally {
       await context.reset();
     }
@@ -76,21 +76,23 @@ test('GET /api/notes', async (suite) => {
       const response = await context.fetch('/api/notes?tag=work');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly {
-          readonly id: string;
-          readonly body?: string;
-          readonly tags: readonly string[];
-          readonly linkedTaskIds: readonly string[];
-        }[];
+        readonly value: {
+          readonly records: readonly {
+            readonly id: string;
+            readonly body?: string;
+            readonly tags: readonly string[];
+            readonly linkedTaskIds: readonly string[];
+          }[];
+        };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
-      assert.equal(payload.value.length, 1);
-      assert.equal(payload.value[0]?.id, 'note-plan');
-      assert.equal(payload.value[0]?.body, undefined);
-      assert.deepEqual(payload.value[0]?.tags, ['work']);
-      assert.deepEqual(payload.value[0]?.linkedTaskIds, ['task-ship']);
+      assert.equal(payload.value.records.length, 1);
+      assert.equal(payload.value.records[0]?.id, 'note-plan');
+      assert.equal(payload.value.records[0]?.body, undefined);
+      assert.deepEqual(payload.value.records[0]?.tags, ['work']);
+      assert.deepEqual(payload.value.records[0]?.linkedTaskIds, ['task-ship']);
     } finally {
       await context.reset();
     }
@@ -104,12 +106,12 @@ test('GET /api/notes', async (suite) => {
       const response = await context.fetch('/api/notes?tag=missing');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly unknown[];
+        readonly value: { readonly records: readonly unknown[] };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
-      assert.deepEqual(payload.value, []);
+      assert.deepEqual(payload.value.records, []);
     } finally {
       await context.reset();
     }
@@ -123,14 +125,16 @@ test('GET /api/notes', async (suite) => {
       const response = await context.fetch('/api/notes?title=PROJECT');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly { readonly id: string; readonly title: string }[];
+        readonly value: {
+          readonly records: readonly { readonly id: string; readonly title: string }[];
+        };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
-      assert.equal(payload.value.length, 1);
-      assert.equal(payload.value[0]?.id, 'note-plan');
-      assert.equal(payload.value[0]?.title, 'Project plan');
+      assert.equal(payload.value.records.length, 1);
+      assert.equal(payload.value.records[0]?.id, 'note-plan');
+      assert.equal(payload.value.records[0]?.title, 'Project plan');
     } finally {
       await context.reset();
     }
@@ -144,14 +148,16 @@ test('GET /api/notes', async (suite) => {
       const response = await context.fetch('/api/notes?body=MILESTONES');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly { readonly id: string; readonly body?: string }[];
+        readonly value: {
+          readonly records: readonly { readonly id: string; readonly body?: string }[];
+        };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
-      assert.equal(payload.value.length, 1);
-      assert.equal(payload.value[0]?.id, 'note-plan');
-      assert.equal(payload.value[0]?.body, undefined);
+      assert.equal(payload.value.records.length, 1);
+      assert.equal(payload.value.records[0]?.id, 'note-plan');
+      assert.equal(payload.value.records[0]?.body, undefined);
     } finally {
       await context.reset();
     }
@@ -165,13 +171,13 @@ test('GET /api/notes', async (suite) => {
       const response = await context.fetch('/api/notes?tag=work&title=PROJECT&body=MILESTONES');
       const payload = (await response.json()) as {
         readonly ok: boolean;
-        readonly value: readonly { readonly id: string }[];
+        readonly value: { readonly records: readonly { readonly id: string }[] };
       };
 
       assert.equal(response.status, 200);
       assert.equal(payload.ok, true);
       assert.deepEqual(
-        payload.value.map((note) => note.id),
+        payload.value.records.map((note) => note.id),
         ['note-plan'],
       );
     } finally {
@@ -436,13 +442,13 @@ test('DELETE /api/notes', async (suite) => {
       const listResponse = await context.fetch('/api/notes?tag=work');
       const listed = (await listResponse.json()) as {
         readonly ok: boolean;
-        readonly value: readonly unknown[];
+        readonly value: { readonly records: readonly unknown[] };
       };
 
       assert.equal(deleteResponse.status, 200);
       assert.equal(listResponse.status, 200);
       assert.equal(listed.ok, true);
-      assert.deepEqual(listed.value, []);
+      assert.deepEqual(listed.value.records, []);
     } finally {
       await context.reset();
     }
@@ -564,9 +570,12 @@ test('GET /api/notes filters', async (suite) => {
       const response = await context.fetch(`/api/notes?${params.query}`);
       assert.equal(response.status, 200);
       const payload = (await response.json()) as {
-        readonly value: readonly { readonly id: string }[];
+        readonly value: { readonly records: readonly { readonly id: string }[] };
       };
-      assert.deepEqual(payload.value.map((note) => note.id).sort(), [...params.expected].sort());
+      assert.deepEqual(
+        payload.value.records.map((note) => note.id).sort(),
+        [...params.expected].sort(),
+      );
     } finally {
       await context.reset();
     }

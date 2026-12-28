@@ -1,17 +1,26 @@
-import { and, desc, eq, gte, inArray, like, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, like, lte, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { expenseTags, expenses, tags } from '../../../database/schema';
+import { expenseTags, expenses } from '../../../database/schema';
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
+import {
+  LIST_QUERY_LIMIT,
+  createCursorCondition,
+  createListOrder,
+  sliceListPage,
+} from '../../common/utils/list-pagination';
 import { failure, success } from '../../common/utils/result';
 import { hasAllTagsCondition } from '../../tags/services/has-all-tags-condition';
 import { resolveRequiredTagIds } from '../../tags/services/required-tag-ids';
 import { resolveTags } from '../../tags/services/resolve-tags';
 import type { ViewType } from '../../views/types';
 import type { ExpenseFilters, ExpenseRecord, ExpenseSummary, ExpensesService } from '../types';
+import { attachExpenseTags } from './attach-expense-tags';
 
 /** The saved-view type whose tags may scope an expense search. */
 const EXPENSE_VIEW_TYPE: ViewType = 'expense';
+/** Records are ordered by when the money moved, newest first. */
+const EXPENSE_LIST_ORDER = { sortColumn: expenses.createdAt, idColumn: expenses.id };
 
 /** What a filter set that cannot match anything sums to. */
 const EMPTY_SUMMARY: ExpenseSummary = { balance: 0, count: 0, gained: 0, spent: 0 };
@@ -49,18 +58,17 @@ const replaceTags = async (params: {
   ]);
 };
 
-/** Adds the public tag labels to a stored record. */
+/** Completes one stored record with its public tag labels. */
 const hydrateExpense = async (params: {
   readonly database: Database;
   readonly expense: typeof expenses.$inferSelect;
 }): Promise<ExpenseRecord> => {
-  const { database, expense } = params;
-  const tagRecords = await database
-    .select({ label: tags.label })
-    .from(expenseTags)
-    .innerJoin(tags, eq(expenseTags.tagId, tags.id))
-    .where(eq(expenseTags.expenseId, expense.id));
-  return { ...expense, tags: tagRecords.map((tag) => tag.label) };
+  const [hydrated] = await attachExpenseTags({
+    database: params.database,
+    rows: [params.expense],
+  });
+  if (hydrated === undefined) throw new Error('Expense tags were not attached');
+  return hydrated;
 };
 
 /**
@@ -146,24 +154,28 @@ export const expenseServiceFactory = (params: {
     },
 
     get: async (ids) =>
-      Promise.all(
-        (
-          await database
-            .select()
-            .from(expenses)
-            .where(and(eq(expenses.userId, userId), inArray(expenses.id, ids)))
-        ).map((expense) => hydrateExpense({ database, expense })),
-      ),
+      attachExpenseTags({
+        database,
+        rows: await database
+          .select()
+          .from(expenses)
+          .where(and(eq(expenses.userId, userId), inArray(expenses.id, ids))),
+      }),
 
-    find: async (filters) => {
+    find: async ({ cursor, ...filters }) => {
       const conditions = await resolveFilterConditions({ database, filters, userId });
-      if (conditions === null) return [];
+      if (conditions === null) return { records: [], nextCursor: null };
       const rows = await database
         .select()
         .from(expenses)
-        .where(and(...conditions))
-        .orderBy(desc(expenses.createdAt));
-      return Promise.all(rows.map((expense) => hydrateExpense({ database, expense })));
+        .where(and(...conditions, createCursorCondition({ ...EXPENSE_LIST_ORDER, cursor })))
+        .orderBy(...createListOrder(EXPENSE_LIST_ORDER))
+        .limit(LIST_QUERY_LIMIT);
+      const { pageRows, nextCursor } = sliceListPage({
+        rows,
+        readSortTime: (row) => row.createdAt,
+      });
+      return { records: await attachExpenseTags({ database, rows: pageRows }), nextCursor };
     },
 
     summarize: async (filters) => {

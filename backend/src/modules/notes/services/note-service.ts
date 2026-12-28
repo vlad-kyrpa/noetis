@@ -1,16 +1,23 @@
-import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, or, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
-import { noteLinks, noteTags, noteTasks, notes, tags, tasks } from '../../../database/schema';
+import { noteLinks, noteTags, noteTasks, notes, tasks } from '../../../database/schema';
 import type { Database } from '../../Database';
 import { collectionDiff } from '../../common/utils/collections';
+import {
+  LIST_QUERY_LIMIT,
+  createCursorCondition,
+  createListOrder,
+  sliceListPage,
+} from '../../common/utils/list-pagination';
 import { failure, success } from '../../common/utils/result';
 import { normalizeTagLabels } from '../../tags/normalize-tag-label';
 import { hasAllTagsCondition } from '../../tags/services/has-all-tags-condition';
 import { resolveRequiredTagIds } from '../../tags/services/required-tag-ids';
 import { resolveTags } from '../../tags/services/resolve-tags';
 import type { ViewType } from '../../views/types';
-import type { Note, NoteFilters, NoteInput, NoteSummary, NotesService } from '../types';
+import type { Note, NoteFilters, NoteInput, NotesService } from '../types';
+import { attachNoteRelations } from './attach-note-relations';
 
 /** Synchronizes note relations after converting public tag labels to internal IDs. */
 const replaceRelations = async (params: {
@@ -91,55 +98,20 @@ const replaceRelations = async (params: {
   ]);
 };
 
-/** Loads relations shared by complete notes and lightweight collection summaries. */
-const hydrateRelations = async (params: {
-  readonly database: Database;
-  readonly noteId: string;
-}): Promise<Pick<NoteSummary, 'tags' | 'linkedTaskIds' | 'linkedNoteIds'>> => {
-  const { database, noteId } = params;
-  const [tagRecords, linkedTasks, linkedNotes] = await Promise.all([
-    database
-      .select({ label: tags.label })
-      .from(noteTags)
-      .innerJoin(tags, eq(noteTags.tagId, tags.id))
-      .where(eq(noteTags.noteId, noteId)),
-    database.select({ id: noteTasks.taskId }).from(noteTasks).where(eq(noteTasks.noteId, noteId)),
-    database
-      .select({ id: noteLinks.linkedNoteId })
-      .from(noteLinks)
-      .where(eq(noteLinks.noteId, noteId)),
-  ]);
-
-  return {
-    tags: tagRecords.map((item) => item.label),
-    linkedTaskIds: linkedTasks.map((item) => item.id),
-    linkedNoteIds: linkedNotes.map((item) => item.id),
-  };
-};
-
-/** Hydrates stored note content with its documented relation fields. */
+/** Completes one stored note with its documented relation fields. */
 const hydrateNote = async (params: {
   readonly database: Database;
   readonly note: typeof notes.$inferSelect;
-}): Promise<Note> => ({
-  ...params.note,
-  ...(await hydrateRelations({ database: params.database, noteId: params.note.id })),
-});
-
-/** Hydrates a selected note summary without loading its full body from storage. */
-const hydrateNoteSummary = async (params: {
-  readonly database: Database;
-  readonly note: Pick<
-    typeof notes.$inferSelect,
-    'id' | 'userId' | 'title' | 'createdAt' | 'updatedAt'
-  >;
-}): Promise<NoteSummary> => ({
-  ...params.note,
-  ...(await hydrateRelations({ database: params.database, noteId: params.note.id })),
-});
+}): Promise<Note> => {
+  const [hydrated] = await attachNoteRelations({ database: params.database, rows: [params.note] });
+  if (hydrated === undefined) throw new Error('Note relations were not attached');
+  return hydrated;
+};
 
 /** The saved-view type whose tags may scope a note search. */
 const NOTE_VIEW_TYPE: ViewType = 'note';
+/** Most recently changed notes come first. */
+const NOTE_LIST_ORDER = { sortColumn: notes.updatedAt, idColumn: notes.id };
 
 /** Merges the single `tag` filter into the `tags` list, so both mean "carries this label". */
 const collectFilterLabels = ({ tag, tags: labels }: NoteFilters): readonly string[] =>
@@ -217,16 +189,15 @@ export const noteServiceFactory = (params: {
     },
 
     get: async (ids) =>
-      Promise.all(
-        (
-          await database
-            .select()
-            .from(notes)
-            .where(and(eq(notes.userId, userId), inArray(notes.id, ids)))
-        ).map((note) => hydrateNote({ database, note })),
-      ),
+      attachNoteRelations({
+        database,
+        rows: await database
+          .select()
+          .from(notes)
+          .where(and(eq(notes.userId, userId), inArray(notes.id, ids))),
+      }),
 
-    find: async (filters: NoteFilters) => {
+    find: async ({ cursor, ...filters }) => {
       const requiredTagIds = await resolveRequiredTagIds({
         database,
         directTagIds: [],
@@ -235,7 +206,7 @@ export const noteServiceFactory = (params: {
         viewId: filters.viewId,
         viewType: NOTE_VIEW_TYPE,
       });
-      if (requiredTagIds === null) return [];
+      if (requiredTagIds === null) return { records: [], nextCursor: null };
       const conditions = [
         eq(notes.userId, userId),
         hasAllTagsCondition({
@@ -248,6 +219,7 @@ export const noteServiceFactory = (params: {
         containsCondition({ column: notes.title, fragment: filters.title }),
         containsCondition({ column: notes.body, fragment: filters.body }),
         textCondition(filters.text),
+        createCursorCondition({ ...NOTE_LIST_ORDER, cursor }),
       ].filter((condition) => condition !== undefined);
 
       const rows = await database
@@ -260,9 +232,14 @@ export const noteServiceFactory = (params: {
         })
         .from(notes)
         .where(conditions.length === 0 ? undefined : and(...conditions))
-        .orderBy(desc(notes.updatedAt));
+        .orderBy(...createListOrder(NOTE_LIST_ORDER))
+        .limit(LIST_QUERY_LIMIT);
 
-      return Promise.all(rows.map((note) => hydrateNoteSummary({ database, note })));
+      const { pageRows, nextCursor } = sliceListPage({
+        rows,
+        readSortTime: (row) => row.updatedAt,
+      });
+      return { records: await attachNoteRelations({ database, rows: pageRows }), nextCursor };
     },
   };
 };

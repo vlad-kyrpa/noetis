@@ -1,33 +1,17 @@
 import { eq, inArray } from 'drizzle-orm';
-import {
-  expenseTags,
-  expenses,
-  noteLinks,
-  noteTags,
-  noteTasks,
-  notes,
-  tags,
-  taskLinks,
-  taskNotes,
-  taskTags,
-  tasks,
-  viewTags,
-  views,
-} from '../../../database/schema';
+import { expenses, notes, tags, tasks, viewTags, views } from '../../../database/schema';
+import { groupValuesByOwner, readOwnedValues } from '../../common/utils/owned-values';
+import { attachExpenseTags } from '../../expenses/services/attach-expense-tags';
 import type { ExpenseRecord } from '../../expenses/types';
+import { attachNoteRelations } from '../../notes/services/attach-note-relations';
 import type { Note } from '../../notes/types';
 import type { Tag } from '../../tags/types';
+import { attachTaskRelations } from '../../tasks/services/attach-task-relations';
 import type { Task } from '../../tasks/types';
 import type { View } from '../../views/types';
 import { ExportCollection } from '../types';
 import type { ExportPage, ExportPageLoader, ExportPageLoaders } from '../types';
-import {
-  EXPORT_PAGE_SIZE,
-  createPageCondition,
-  groupValuesByOwner,
-  readOwnedValues,
-  resolveNextCursor,
-} from './export-page-utils';
+import { EXPORT_PAGE_SIZE, createPageCondition, resolveNextCursor } from './export-page-utils';
 
 /** Answers past the last record without spending queries on relations of nothing. */
 const EMPTY_EXPORT_PAGE: ExportPage<never> = { records: [], nextCursor: null };
@@ -42,33 +26,8 @@ const loadNotesPage: ExportPageLoader<Note> = async ({ database, userId, cursor 
     .limit(EXPORT_PAGE_SIZE);
   if (noteRows.length === 0) return EMPTY_EXPORT_PAGE;
 
-  const noteIds = noteRows.map((note) => note.id);
-  const [tagLabels, linkedTasks, linkedNotes] = await Promise.all([
-    database
-      .select({ ownerId: noteTags.noteId, value: tags.label })
-      .from(noteTags)
-      .innerJoin(tags, eq(noteTags.tagId, tags.id))
-      .where(inArray(noteTags.noteId, noteIds)),
-    database
-      .select({ ownerId: noteTasks.noteId, value: noteTasks.taskId })
-      .from(noteTasks)
-      .where(inArray(noteTasks.noteId, noteIds)),
-    database
-      .select({ ownerId: noteLinks.noteId, value: noteLinks.linkedNoteId })
-      .from(noteLinks)
-      .where(inArray(noteLinks.noteId, noteIds)),
-  ]);
-  const tagsByNote = groupValuesByOwner(tagLabels);
-  const taskIdsByNote = groupValuesByOwner(linkedTasks);
-  const noteIdsByNote = groupValuesByOwner(linkedNotes);
-
   return {
-    records: noteRows.map((note) => ({
-      ...note,
-      tags: readOwnedValues({ valuesByOwner: tagsByNote, ownerId: note.id }),
-      linkedTaskIds: readOwnedValues({ valuesByOwner: taskIdsByNote, ownerId: note.id }),
-      linkedNoteIds: readOwnedValues({ valuesByOwner: noteIdsByNote, ownerId: note.id }),
-    })),
+    records: await attachNoteRelations({ database, rows: noteRows }),
     nextCursor: resolveNextCursor(noteRows),
   };
 };
@@ -83,33 +42,8 @@ const loadTasksPage: ExportPageLoader<Task> = async ({ database, userId, cursor 
     .limit(EXPORT_PAGE_SIZE);
   if (taskRows.length === 0) return EMPTY_EXPORT_PAGE;
 
-  const taskIds = taskRows.map((task) => task.id);
-  const [tagLabels, linkedTasks, linkedNotes] = await Promise.all([
-    database
-      .select({ ownerId: taskTags.taskId, value: tags.label })
-      .from(taskTags)
-      .innerJoin(tags, eq(taskTags.tagId, tags.id))
-      .where(inArray(taskTags.taskId, taskIds)),
-    database
-      .select({ ownerId: taskLinks.taskId, value: taskLinks.linkedTaskId })
-      .from(taskLinks)
-      .where(inArray(taskLinks.taskId, taskIds)),
-    database
-      .select({ ownerId: taskNotes.taskId, value: taskNotes.noteId })
-      .from(taskNotes)
-      .where(inArray(taskNotes.taskId, taskIds)),
-  ]);
-  const tagsByTask = groupValuesByOwner(tagLabels);
-  const taskIdsByTask = groupValuesByOwner(linkedTasks);
-  const noteIdsByTask = groupValuesByOwner(linkedNotes);
-
   return {
-    records: taskRows.map((task) => ({
-      ...task,
-      tags: readOwnedValues({ valuesByOwner: tagsByTask, ownerId: task.id }),
-      linkedTaskIds: readOwnedValues({ valuesByOwner: taskIdsByTask, ownerId: task.id }),
-      linkedNoteIds: readOwnedValues({ valuesByOwner: noteIdsByTask, ownerId: task.id }),
-    })),
+    records: await attachTaskRelations({ database, rows: taskRows }),
     nextCursor: resolveNextCursor(taskRows),
   };
 };
@@ -131,23 +65,8 @@ const loadExpensesPage: ExportPageLoader<ExpenseRecord> = async ({ database, use
     .limit(EXPORT_PAGE_SIZE);
   if (expenseRows.length === 0) return EMPTY_EXPORT_PAGE;
 
-  const tagLabels = await database
-    .select({ ownerId: expenseTags.expenseId, value: tags.label })
-    .from(expenseTags)
-    .innerJoin(tags, eq(expenseTags.tagId, tags.id))
-    .where(
-      inArray(
-        expenseTags.expenseId,
-        expenseRows.map((expense) => expense.id),
-      ),
-    );
-  const tagsByExpense = groupValuesByOwner(tagLabels);
-
   return {
-    records: expenseRows.map((expense) => ({
-      ...expense,
-      tags: readOwnedValues({ valuesByOwner: tagsByExpense, ownerId: expense.id }),
-    })),
+    records: await attachExpenseTags({ database, rows: expenseRows }),
     nextCursor: resolveNextCursor(expenseRows),
   };
 };
