@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { ApiFailureKind, HttpMethod } from '../../../common/api/types';
-import type { ApiFailure, HttpBodyValidator } from '../../../common/api/types';
+import type { ApiFailure, CacheKey, HttpBodyValidator } from '../../../common/api/types';
 import type { BackendClient, BackendResult } from '../../../common/backend-client/types';
+import { VIEW_CHANGE_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import { fail, ok } from '../../../common/result/result';
 import { DeleteViewFailureKind, SaveViewFailureKind, ViewType } from '../types';
 import type { ViewInput } from '../types';
@@ -10,12 +11,14 @@ import { viewsClientModule } from './views-client';
 
 interface SentCall {
   readonly body: unknown;
+  readonly clearCacheKeys?: readonly CacheKey[];
   readonly method: HttpMethod;
   readonly path: string;
 }
 
 interface AnswerCallParams<Body, Value> {
   readonly body: Body;
+  readonly clearCacheKeys?: readonly CacheKey[];
   readonly decode: (value: unknown) => Value | undefined;
   readonly method: HttpMethod;
   readonly path: string;
@@ -38,6 +41,7 @@ const createFakeBackend = (
   // Applies the body validator, records the call, then answers with the configured reply.
   const answerCall = async <Body, Value>({
     body,
+    clearCacheKeys,
     decode,
     method,
     path,
@@ -49,7 +53,7 @@ const createFakeBackend = (
       return fail({ issues, kind: ApiFailureKind.Validation });
     }
 
-    sentCalls.push({ body, method, path });
+    sentCalls.push({ body, clearCacheKeys, method, path });
 
     if (reply.failure !== undefined) {
       return fail(reply.failure);
@@ -77,7 +81,7 @@ const createFakeBackend = (
   };
 };
 
-/** Protects the wire contract of editing: `PUT /views/:id` with the create body. */
+/** Protects the wire contract of editing, and the lists filtered by the edited view. */
 test('update puts the input to the view path and returns the saved view', async () => {
   const { client, sentCalls } = createFakeBackend({ value: VIEW });
   const updateResult = await viewsClientModule
@@ -85,7 +89,14 @@ test('update puts the input to the view path and returns the saved view', async 
     .update({ id: 'view/1', input: INPUT });
 
   assert.deepEqual(updateResult, ok(VIEW));
-  assert.deepEqual(sentCalls, [{ body: INPUT, method: HttpMethod.Put, path: 'view%2F1' }]);
+  assert.deepEqual(sentCalls, [
+    {
+      body: INPUT,
+      clearCacheKeys: VIEW_CHANGE_CACHE_KEYS,
+      method: HttpMethod.Put,
+      path: 'view%2F1',
+    },
+  ]);
 });
 
 /** Protects the title-field and missing-view feedback, which rely on typed failures. */
@@ -116,13 +127,20 @@ test('update never sends an invalid view', async () => {
   assert.equal(sentCalls.length, 0);
 });
 
-/** Protects the wire contract of deleting: `DELETE /views` with the ids in the body. */
+/** Protects the wire contract of deleting, and the lists filtered by the deleted view. */
 test('remove deletes by ids and returns them', async () => {
   const { client, sentCalls } = createFakeBackend({ value: { ids: [VIEW.id] } });
   const removeResult = await viewsClientModule.create(client).remove([VIEW.id]);
 
   assert.deepEqual(removeResult, ok([VIEW.id]));
-  assert.deepEqual(sentCalls, [{ body: { ids: [VIEW.id] }, method: HttpMethod.Delete, path: '' }]);
+  assert.deepEqual(sentCalls, [
+    {
+      body: { ids: [VIEW.id] },
+      clearCacheKeys: VIEW_CHANGE_CACHE_KEYS,
+      method: HttpMethod.Delete,
+      path: '',
+    },
+  ]);
 });
 
 /** Protects against an empty delete and keeps failures typed for the confirmation. */

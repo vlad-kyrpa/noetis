@@ -1,4 +1,6 @@
+import { CacheKey } from '../../../common/api/types';
 import type { BackendClient, ModuleClientDefinition } from '../../../common/backend-client/types';
+import { VIEW_CHANGE_CACHE_KEYS } from '../../../common/http-cache/cache-key-groups';
 import { fail } from '../../../common/result/result';
 import type { ViewsClient } from '../types';
 import { decodeRemovedViewIds, decodeView, decodeViewList } from './decoders';
@@ -14,6 +16,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
   create: async (input) => {
     const createResult = await client.post({
       body: input,
+      clearCacheKeys: [CacheKey.Views],
       decode: decodeView,
       path: VIEWS_ROOT,
       validator: validateViewInput,
@@ -21,10 +24,17 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
 
     return createResult.ok ? createResult : fail(toSaveViewFailure(createResult.error));
   },
-  list: ({ type }) => client.get({ decode: decodeViewList, path: VIEWS_ROOT, query: { type } }),
+  list: ({ type }) =>
+    client.get({
+      cacheKey: CacheKey.Views,
+      decode: decodeViewList,
+      path: VIEWS_ROOT,
+      query: { type },
+    }),
   remove: async (ids) => {
     const removeResult = await client.delete({
       body: { ids },
+      clearCacheKeys: VIEW_CHANGE_CACHE_KEYS,
       decode: decodeRemovedViewIds,
       path: VIEWS_ROOT,
       validator: validateRemoveViews,
@@ -35,6 +45,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
   update: async ({ id, input }) => {
     const updateResult = await client.put({
       body: input,
+      clearCacheKeys: VIEW_CHANGE_CACHE_KEYS,
       decode: decodeView,
       path: encodeURIComponent(id),
       validator: validateViewInput,

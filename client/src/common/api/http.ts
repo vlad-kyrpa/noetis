@@ -31,7 +31,7 @@ interface SendJsonRequestParams<BodyType> extends HttpBodyRequestParams<BodyType
 }
 
 // Adds defined query values to a path while preserving an existing query string.
-const createPathWithQuery = ({ path, query }: PathWithQueryParams): string => {
+export const createPathWithQuery = ({ path, query }: PathWithQueryParams): string => {
   const searchParams = new URLSearchParams();
 
   Object.entries(query ?? {}).forEach(([key, value]) => {
