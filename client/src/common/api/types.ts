@@ -6,6 +6,14 @@ export type HttpValidationIssues = Record<string, string>;
 
 export type HttpBodyValidator<BodyType> = (body: BodyType) => HttpValidationIssues;
 
+// Names a group of cached GET responses, so a mutation can drop exactly what it made stale.
+export enum CacheKey {
+  Tasks = 'tasks',
+  Notes = 'notes',
+  Expenses = 'expenses',
+  Views = 'views',
+}
+
 export interface HttpRequestParams {
   headers?: HeadersInit;
   path: string;
@@ -17,15 +25,25 @@ export interface HttpBodyRequestParams<BodyType> extends HttpRequestParams {
   validator: HttpBodyValidator<BodyType>;
 }
 
-export type HttpPostParams<BodyType> = HttpBodyRequestParams<BodyType>;
+// Accepted by every mutation: the cached groups it makes stale.
+export interface HttpMutationOptions {
+  readonly clearCacheKeys?: readonly CacheKey[];
+}
 
-export type HttpPutParams<BodyType> = HttpBodyRequestParams<BodyType>;
+export type HttpPostParams<BodyType> = HttpBodyRequestParams<BodyType> & HttpMutationOptions;
 
-export type HttpGetParams = HttpRequestParams;
+export type HttpPutParams<BodyType> = HttpBodyRequestParams<BodyType> & HttpMutationOptions;
+
+// Caching is opt-in: a GET without a key always reaches the server.
+export interface HttpGetParams extends HttpRequestParams {
+  readonly cacheKey?: CacheKey;
+}
 
 // A DELETE may carry a validated JSON body (e.g. a list of ids) or no body at all.
-export type HttpDeleteParams<BodyType = never> =
-  HttpRequestParams | HttpBodyRequestParams<BodyType>;
+export type HttpDeleteParams<BodyType = never> = (
+  HttpRequestParams | HttpBodyRequestParams<BodyType>
+) &
+  HttpMutationOptions;
 
 // Why a request never produced an HTTP response.
 export enum HttpNotSentReason {
