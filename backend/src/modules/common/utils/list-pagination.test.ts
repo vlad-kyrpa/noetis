@@ -17,7 +17,11 @@ const createRows = (count: number): readonly { readonly id: string; readonly upd
 
 /** Slices rows by their update time. */
 const sliceRows = (count: number): ReturnType<typeof sliceListPage> =>
-  sliceListPage({ rows: createRows(count), readSortTime: (row) => row.updatedAt });
+  sliceListPage({
+    rows: createRows(count),
+    // The rows are ordered by their update time.
+    readSortTime: (row) => row.updatedAt,
+  });
 
 /** Verifies a cursor survives the round trip and stays safe inside a URL. */
 test('decodeListCursor reads what encodeListCursor wrote', () => {

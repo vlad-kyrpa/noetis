@@ -24,6 +24,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
 
     return createResult.ok ? createResult : fail(toSaveViewFailure(createResult.error));
   },
+  // Reads the saved views of one area.
   list: ({ type }) =>
     client.get({
       cacheKey: CacheKey.Views,
@@ -31,6 +32,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
       path: VIEWS_ROOT,
       query: { type },
     }),
+  // Deletes views, then drops every list that may have been filtered by them.
   remove: async (ids) => {
     const removeResult = await client.delete({
       body: { ids },
@@ -42,6 +44,7 @@ const createViewsClient = (client: BackendClient): ViewsClient => ({
 
     return removeResult.ok ? removeResult : fail(toDeleteViewFailure(removeResult.error));
   },
+  // Replaces a view, then drops every list that may have been filtered by it.
   update: async ({ id, input }) => {
     const updateResult = await client.put({
       body: input,

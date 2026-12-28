@@ -103,6 +103,7 @@ export function ViewTasksPage(): ReactElement {
     <Heading.H3 id={PANEL_HEADING_ID}>{resolveViewTitle({ selection, views })}</Heading.H3>
   );
   const actions = selection.kind === ViewKind.Custom ? <ViewActions {...viewActions.menu} /> : null;
+  const isDeleteConfirmationOpen = viewActions.confirmation !== null;
 
   return (
     <Box aria-labelledby={PANEL_HEADING_ID} as="section" bordered surface={BoxSurface.Muted}>
@@ -113,9 +114,7 @@ export function ViewTasksPage(): ReactElement {
         search={search}
         title={title}
       />
-      {viewActions.confirmation !== null && (
-        <DeleteViewConfirmation {...viewActions.confirmation} />
-      )}
+      {isDeleteConfirmationOpen && <DeleteViewConfirmation {...viewActions.confirmation} />}
       <TaskList
         dayGroups={dayGroups}
         emptyMessage={search === null ? EMPTY_VIEW_MESSAGE : EMPTY_SEARCH_MESSAGE}

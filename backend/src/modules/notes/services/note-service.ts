@@ -197,6 +197,7 @@ export const noteServiceFactory = (params: {
           .where(and(eq(notes.userId, userId), inArray(notes.id, ids))),
       }),
 
+    // Reads one bounded page, so a long history never exceeds the query limits.
     find: async ({ cursor, ...filters }) => {
       const requiredTagIds = await resolveRequiredTagIds({
         database,
@@ -237,6 +238,7 @@ export const noteServiceFactory = (params: {
 
       const { pageRows, nextCursor } = sliceListPage({
         rows,
+        // The cursor must continue from the column the list is ordered by: when the note changed.
         readSortTime: (row) => row.updatedAt,
       });
       return { records: await attachNoteRelations({ database, rows: pageRows }), nextCursor };

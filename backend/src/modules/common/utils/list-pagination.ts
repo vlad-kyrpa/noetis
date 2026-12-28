@@ -1,8 +1,13 @@
 import { and, desc, eq, lt, lte, or } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { z } from 'zod';
-import type { ListCursor, ListPageRows } from '../types';
+import type {
+  CursorConditionParams,
+  ListCursor,
+  ListOrderColumns,
+  ListPageRows,
+  SliceListPageParams,
+} from '../types';
 
 /**
  * Records per list request. With one extra row to detect a further page, the relation lookups of
@@ -31,10 +36,10 @@ export const decodeListCursor = (encodedCursor: string): ListCursor | null => {
     encodedCursor.length % 4 !== 1 &&
     CURSOR_PATTERN.test(encodedCursor);
   if (!isDecodable) return null;
-  const content = atob(encodedCursor.replaceAll('-', '+').replaceAll('_', '/'));
-  const [, time, id] = CURSOR_CONTENT_PATTERN.exec(content) ?? [];
-  if (time === undefined || id === undefined) return null;
-  const sortTime = new Date(Number(time));
+  const decodedCursor = atob(encodedCursor.replaceAll('-', '+').replaceAll('_', '/'));
+  const [, sortTimeText, id] = CURSOR_CONTENT_PATTERN.exec(decodedCursor) ?? [];
+  if (sortTimeText === undefined || id === undefined) return null;
+  const sortTime = new Date(Number(sortTimeText));
   return Number.isNaN(sortTime.getTime()) ? null : { sortTime, id };
 };
 
@@ -46,22 +51,11 @@ export const listCursorSchema = z.string().transform((encodedCursor, context): L
   return z.NEVER;
 });
 
-/** The columns a list is ordered by: a time, then the unique id that breaks its ties. */
-export interface ListOrderColumns {
-  readonly sortColumn: SQLiteColumn;
-  readonly idColumn: SQLiteColumn;
-}
-
 /** Orders a list newest first, matching what its cursor condition continues from. */
 export const createListOrder = ({ sortColumn, idColumn }: ListOrderColumns): readonly SQL[] => [
   desc(sortColumn),
   desc(idColumn),
 ];
-
-/** Names the ordered columns and the position to continue after. */
-export interface CursorConditionParams extends ListOrderColumns {
-  readonly cursor: ListCursor | undefined;
-}
 
 /**
  * Selects the records ordered after the cursor; the first page adds no condition. The leading
@@ -81,12 +75,6 @@ export const createCursorCondition = ({
           and(eq(sortColumn, cursor.sortTime), lt(idColumn, cursor.id)),
         ),
       );
-
-/** Names the fetched rows and how to read the time they are ordered by. */
-export interface SliceListPageParams<TRow> {
-  readonly rows: readonly TRow[];
-  readonly readSortTime: (row: TRow) => Date;
-}
 
 /** Cuts the fetched rows to one page and derives where the next page starts. */
 export const sliceListPage = <TRow extends { readonly id: string }>({

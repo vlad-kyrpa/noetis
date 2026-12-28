@@ -22,12 +22,14 @@ const createExpensesClient = (client: BackendClient): ExpensesClient => ({
       path: EXPENSES_ROOT,
       validator: validateExpenseInput,
     }),
+  // Reads one record for its details page.
   get: (id) =>
     client.get({
       cacheKey: CacheKey.Expenses,
       decode: decodeExpense,
       path: encodeURIComponent(id),
     }),
+  // Reads one page of records; the cursor continues a previous page.
   list: ({ cursor, query }) =>
     client.get({
       cacheKey: CacheKey.Expenses,

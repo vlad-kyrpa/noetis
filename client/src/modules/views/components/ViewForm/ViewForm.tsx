@@ -37,6 +37,17 @@ export function ViewForm({
   const { feedback, setTagsText, setTitle, setType, state, submit, tags, types, values } = form;
   const isSubmitting = state === ViewFormState.Submitting;
   const hasTypePicker = types.length >= MIN_TYPES_FOR_PICKER;
+  const hasFormMessage = feedback.message !== null;
+  const typeOptions = types.map((type) => {
+    const isSelected = type === values.type;
+
+    return {
+      isSelected,
+      label: VIEW_TYPE_DEFINITIONS[type].label,
+      type,
+      variant: isSelected ? ButtonVariant.Primary : ButtonVariant.Secondary,
+    };
+  });
   const buttonLabel = isSubmitting ? submittingLabel : submitLabel;
 
   // Keeps the browser from navigating so the hook can validate and send the view.
@@ -47,22 +58,22 @@ export function ViewForm({
 
   return (
     <Stack as="form" noValidate onSubmit={submitForm}>
-      {feedback.message !== null && <Alert tone={Tone.Danger}>{feedback.message}</Alert>}
+      {hasFormMessage && <Alert tone={Tone.Danger}>{feedback.message}</Alert>}
       {hasTypePicker && (
         <Stack gap={Space.S2}>
           <Text as="span" id={TYPE_PICKER_LABEL_ID} size={TextSize.Sm} weight={FontWeight.Medium}>
             Type
           </Text>
           <Inline aria-labelledby={TYPE_PICKER_LABEL_ID} gap={Space.S2} role="group">
-            {types.map((type) => (
+            {typeOptions.map(({ isSelected, label, type, variant }) => (
               <Button
-                aria-pressed={type === values.type}
+                aria-pressed={isSelected}
                 disabled={isSubmitting}
                 key={type}
                 onClick={() => setType(type)}
-                variant={type === values.type ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                variant={variant}
               >
-                {VIEW_TYPE_DEFINITIONS[type].label}
+                {label}
               </Button>
             ))}
           </Inline>

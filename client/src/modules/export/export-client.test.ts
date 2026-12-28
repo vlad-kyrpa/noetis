@@ -27,6 +27,7 @@ const createFakeExportBackend = (responseValue: unknown): FakeExportBackend => {
 
   const methods: HttpMethods = {
     delete: rejectCall,
+    // Records the read, then answers with the scripted value.
     get: async (params) => {
       sentGets.push(params);
 
@@ -39,9 +40,11 @@ const createFakeExportBackend = (responseValue: unknown): FakeExportBackend => {
     put: rejectCall,
   };
   const factory = createBackendClientFactory({
+    // A signed-in session, so requests are sent.
     accessTokenFactory: () => 'access-token',
     baseUrl: '/api',
     methods,
+    // No request here should need a refresh.
     refreshTokenFactory: async () => fail(RefreshFailure.NoRefreshToken),
   });
 

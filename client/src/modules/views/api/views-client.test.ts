@@ -71,10 +71,12 @@ const createFakeBackend = (
 
   return {
     client: {
+      // Views are only ever deleted with a body of ids.
       delete: async (params) =>
         'body' in params ? answerCall({ ...params, method: HttpMethod.Delete }) : rejectCall(),
       get: rejectCall,
       post: rejectCall,
+      // Answers an update like any other write.
       put: (params) => answerCall({ ...params, method: HttpMethod.Put }),
     },
     sentCalls,
@@ -101,6 +103,7 @@ test('update puts the input to the view path and returns the saved view', async 
 
 /** Protects the title-field and missing-view feedback, which rely on typed failures. */
 test('update types duplicate titles and unknown views', async () => {
+  // Reports how an update answered with this status is typed.
   const toKind = async (status: number): Promise<SaveViewFailureKind | null> => {
     const { client } = createFakeBackend({
       failure: { kind: ApiFailureKind.Http, message: 'No.', status },

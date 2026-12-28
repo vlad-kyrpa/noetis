@@ -1,3 +1,4 @@
+import type { Database } from '../Database';
 import type { ListCursor, ListPage } from '../common/types';
 import type { Result } from '../common/utils/result';
 
@@ -62,4 +63,10 @@ export interface ExpensesService {
   get(ids: readonly string[]): Promise<readonly ExpenseRecord[]>;
   find(query: ExpenseListQuery): Promise<ListPage<ExpenseRecord>>;
   summarize(filters: ExpenseFilters): Promise<ExpenseSummary>;
+}
+
+/** Names the stored records to complete; at most 100, the D1 limit of bound parameters. */
+export interface AttachExpenseTagsParams<TRow> {
+  readonly database: Database;
+  readonly rows: readonly TRow[];
 }

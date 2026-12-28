@@ -1,4 +1,4 @@
-import type { OwnedValue, ValuesByOwner } from '../types';
+import type { OwnedValue, ReadOwnedValuesParams, ValuesByOwner } from '../types';
 
 const NO_VALUES: readonly string[] = [];
 
@@ -8,12 +8,6 @@ export const groupValuesByOwner = (ownedValues: readonly OwnedValue[]): ValuesBy
     (grouped, { ownerId, value }) => grouped.set(ownerId, [...(grouped.get(ownerId) ?? []), value]),
     new Map<string, readonly string[]>(),
   );
-
-/** Identifies one owner's values within grouped relations. */
-export interface ReadOwnedValuesParams {
-  readonly valuesByOwner: ValuesByOwner;
-  readonly ownerId: string;
-}
 
 /** Treats a record without link rows as having no relations rather than unknown ones. */
 export const readOwnedValues = ({

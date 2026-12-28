@@ -162,14 +162,17 @@ const chunkRows = <Row extends object>(rows: readonly Row[]): Row[][] => {
   );
 };
 
+/** Names the rows to store and how one chunk of them is inserted. */
+interface InsertInChunksParams<Row> {
+  readonly rows: readonly Row[];
+  readonly insertChunk: (chunk: Row[]) => PromiseLike<unknown>;
+}
+
 /** Inserts chunks one after another so seeding does not contend for the local database. */
 const insertInChunks = async <Row extends object>({
   rows,
   insertChunk,
-}: {
-  readonly rows: readonly Row[];
-  readonly insertChunk: (chunk: Row[]) => PromiseLike<unknown>;
-}): Promise<void> =>
+}: InsertInChunksParams<Row>): Promise<void> =>
   chunkRows(rows).reduce<Promise<void>>(async (previousInsert, chunk) => {
     await previousInsert;
     await insertChunk(chunk);
@@ -183,16 +186,20 @@ interface LinkedRecordsParams {
   readonly recordCount: number;
 }
 
-/** Builds the identifier of the generated record at one position. */
-const createRecordId = ({
-  collection,
-  position,
-  ownerSuffix,
-}: {
+/** Locates one generated record within its collection. */
+interface RecordPosition {
   readonly collection: Collection;
   readonly position: number;
+}
+
+/** Adds the owner, whose suffix keeps two users' identifiers apart. */
+interface CreateRecordIdParams extends RecordPosition {
   readonly ownerSuffix: string;
-}): string => `${collection}-${String(position).padStart(3, '0')}-${ownerSuffix}`;
+}
+
+/** Builds the identifier of the generated record at one position. */
+const createRecordId = ({ collection, position, ownerSuffix }: CreateRecordIdParams): string =>
+  `${collection}-${String(position).padStart(3, '0')}-${ownerSuffix}`;
 
 /**
  * Describes generated records that each relate to records at their own position, so a relation
@@ -205,92 +212,99 @@ const createLinkedRecords = ({
 }: LinkedRecordsParams): Readonly<Record<Collection, readonly ExportedRecord[]>> => {
   const positions = Array.from({ length: recordCount }, (_, position) => position);
   // Names the record of one collection at one position.
-  const idAt = (collection: Collection, position: number): string =>
+  const resolveRecordId = ({ collection, position }: RecordPosition): string =>
     createRecordId({ collection, position: position % recordCount, ownerSuffix });
   // Gives every position its own label, shared by the records at that position.
-  const labelAt = (position: number): string => `label-${position}-${ownerSuffix}`;
+  const createLabel = (position: number): string => `label-${position}-${ownerSuffix}`;
 
   return {
     tags: positions.map((position) => ({
-      id: idAt('tags', position),
+      id: resolveRecordId({ collection: 'tags', position }),
       userId,
-      label: labelAt(position),
+      label: createLabel(position),
       createdAt: SERIALIZED_TIMESTAMPS.createdAt,
     })),
     notes: positions.map((position) => ({
-      id: idAt('notes', position),
+      id: resolveRecordId({ collection: 'notes', position }),
       userId,
       title: `Note ${position}`,
       body: `Body ${position}`,
       ...SERIALIZED_TIMESTAMPS,
-      tags: [labelAt(position)],
-      linkedTaskIds: [idAt('tasks', position)],
-      linkedNoteIds: [idAt('notes', position + 1)],
+      tags: [createLabel(position)],
+      linkedTaskIds: [resolveRecordId({ collection: 'tasks', position })],
+      linkedNoteIds: [resolveRecordId({ collection: 'notes', position: position + 1 })],
     })),
     tasks: positions.map((position) => ({
-      id: idAt('tasks', position),
+      id: resolveRecordId({ collection: 'tasks', position }),
       userId,
       title: `Task ${position}`,
       description: `Description ${position}`,
       dueTo: '2026-02-01',
       status: 'undone',
       ...SERIALIZED_TIMESTAMPS,
-      tags: [labelAt(position)],
-      linkedTaskIds: [idAt('tasks', position + 1)],
-      linkedNoteIds: [idAt('notes', position)],
+      tags: [createLabel(position)],
+      linkedTaskIds: [resolveRecordId({ collection: 'tasks', position: position + 1 })],
+      linkedNoteIds: [resolveRecordId({ collection: 'notes', position })],
     })),
     expenses: positions.map((position) => ({
-      id: idAt('expenses', position),
+      id: resolveRecordId({ collection: 'expenses', position }),
       userId,
       amount: -(position + 1),
       description: `Expense ${position}`,
       ...SERIALIZED_TIMESTAMPS,
-      tags: [labelAt(position)],
+      tags: [createLabel(position)],
     })),
     views: positions.map((position) => ({
-      id: idAt('views', position),
+      id: resolveRecordId({ collection: 'views', position }),
       userId,
       type: 'note',
       title: `View ${position}`,
       ...SERIALIZED_TIMESTAMPS,
-      tags: [labelAt(position)],
+      tags: [createLabel(position)],
     })),
   };
 };
+
+/** Adds the database the generated records are stored in. */
+interface SeedLinkedRecordsParams extends LinkedRecordsParams {
+  readonly database: Database;
+}
 
 /** Stores the records described by `createLinkedRecords`, owners before their link rows. */
 const seedLinkedRecords = async ({
   database,
   ...recordsParams
-}: LinkedRecordsParams & { readonly database: Database }): Promise<void> => {
+}: SeedLinkedRecordsParams): Promise<void> => {
   const { userId, ownerSuffix, recordCount } = recordsParams;
   const positions = Array.from({ length: recordCount }, (_, position) => position);
   // Names the record of one collection at one position.
-  const idAt = (collection: Collection, position: number): string =>
+  const resolveRecordId = ({ collection, position }: RecordPosition): string =>
     createRecordId({ collection, position: position % recordCount, ownerSuffix });
 
   await insertInChunks({
     rows: positions.map((position) => ({
-      id: idAt('tags', position),
+      id: resolveRecordId({ collection: 'tags', position }),
       userId,
       label: `label-${position}-${ownerSuffix}`,
       createdAt: CREATED_AT,
     })),
+    // Stored first, because the links below refer to these tags.
     insertChunk: (chunk) => database.insert(tags).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      id: idAt('notes', position),
+      id: resolveRecordId({ collection: 'notes', position }),
       userId,
       title: `Note ${position}`,
       body: `Body ${position}`,
       ...TIMESTAMPS,
     })),
+    // Stored first, because the links below refer to these notes.
     insertChunk: (chunk) => database.insert(notes).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      id: idAt('tasks', position),
+      id: resolveRecordId({ collection: 'tasks', position }),
       userId,
       title: `Task ${position}`,
       description: `Description ${position}`,
@@ -298,82 +312,93 @@ const seedLinkedRecords = async ({
       status: 'undone' as const,
       ...TIMESTAMPS,
     })),
+    // Stored first, because the links below refer to these tasks.
     insertChunk: (chunk) => database.insert(tasks).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      id: idAt('expenses', position),
+      id: resolveRecordId({ collection: 'expenses', position }),
       userId,
       amount: -(position + 1),
       description: `Expense ${position}`,
       ...TIMESTAMPS,
     })),
+    // Stored first, because the links below refer to these expenses.
     insertChunk: (chunk) => database.insert(expenses).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      id: idAt('views', position),
+      id: resolveRecordId({ collection: 'views', position }),
       userId,
       type: 'note' as const,
       title: `View ${position}`,
       ...TIMESTAMPS,
     })),
+    // Stored first, because the links below refer to these views.
     insertChunk: (chunk) => database.insert(views).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      noteId: idAt('notes', position),
-      tagId: idAt('tags', position),
+      noteId: resolveRecordId({ collection: 'notes', position }),
+      tagId: resolveRecordId({ collection: 'tags', position }),
     })),
+    // Links notes to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(noteTags).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      noteId: idAt('notes', position),
-      taskId: idAt('tasks', position),
+      noteId: resolveRecordId({ collection: 'notes', position }),
+      taskId: resolveRecordId({ collection: 'tasks', position }),
     })),
+    // Links notes to tasks, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(noteTasks).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      noteId: idAt('notes', position),
-      linkedNoteId: idAt('notes', position + 1),
+      noteId: resolveRecordId({ collection: 'notes', position }),
+      linkedNoteId: resolveRecordId({ collection: 'notes', position: position + 1 }),
     })),
+    // Links notes to other notes, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(noteLinks).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      taskId: idAt('tasks', position),
-      tagId: idAt('tags', position),
+      taskId: resolveRecordId({ collection: 'tasks', position }),
+      tagId: resolveRecordId({ collection: 'tags', position }),
     })),
+    // Links tasks to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(taskTags).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      taskId: idAt('tasks', position),
-      linkedTaskId: idAt('tasks', position + 1),
+      taskId: resolveRecordId({ collection: 'tasks', position }),
+      linkedTaskId: resolveRecordId({ collection: 'tasks', position: position + 1 }),
     })),
+    // Links tasks to other tasks, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(taskLinks).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      taskId: idAt('tasks', position),
-      noteId: idAt('notes', position),
+      taskId: resolveRecordId({ collection: 'tasks', position }),
+      noteId: resolveRecordId({ collection: 'notes', position }),
     })),
+    // Links tasks to notes, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(taskNotes).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      expenseId: idAt('expenses', position),
-      tagId: idAt('tags', position),
+      expenseId: resolveRecordId({ collection: 'expenses', position }),
+      tagId: resolveRecordId({ collection: 'tags', position }),
     })),
+    // Links expenses to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(expenseTags).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
-      viewId: idAt('views', position),
-      tagId: idAt('tags', position),
+      viewId: resolveRecordId({ collection: 'views', position }),
+      tagId: resolveRecordId({ collection: 'tags', position }),
     })),
+    // Links views to tags, so the export has to page these rows too.
     insertChunk: (chunk) => database.insert(viewTags).values(chunk),
   });
 };

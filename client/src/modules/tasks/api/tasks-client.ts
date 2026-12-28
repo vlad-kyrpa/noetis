@@ -20,8 +20,10 @@ const createTasksClient = (client: BackendClient): TasksClient => ({
       path: TASKS_ROOT,
       validator: validateTaskInput,
     }),
+  // Reads one task for its details page.
   get: (id) =>
     client.get({ cacheKey: CacheKey.Tasks, decode: decodeTask, path: encodeURIComponent(id) }),
+  // Reads one page of tasks; the cursor continues a previous page.
   list: ({ cursor, query }) =>
     client.get({
       cacheKey: CacheKey.Tasks,

@@ -54,6 +54,7 @@ export function usePagedLoad<Query, ListedRecord extends IdentifiedRecord>({
     const loadController = new AbortController();
 
     void deliverUnlessAborted({
+      // Merges into the latest state, so an outdated page can never replace a newer list.
       deliver: (loadResult) =>
         setExtendedPages((current) =>
           applyNextPage({

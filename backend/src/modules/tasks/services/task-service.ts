@@ -187,6 +187,7 @@ export const taskServiceFactory = (params: {
           .from(tasks)
           .where(and(eq(tasks.userId, userId), inArray(tasks.id, ids))),
       }),
+    // Reads one bounded page, so a long history never exceeds the query limits.
     find: async ({ cursor, ...filters }) => {
       const requiredTagIds = await resolveRequiredTagIds({
         database,
@@ -224,6 +225,7 @@ export const taskServiceFactory = (params: {
         .limit(LIST_QUERY_LIMIT);
       const { pageRows, nextCursor } = sliceListPage({
         rows,
+        // The cursor must continue from the column the list is ordered by: when the task changed.
         readSortTime: (row) => row.updatedAt,
       });
       return { records: await attachTaskRelations({ database, rows: pageRows }), nextCursor };

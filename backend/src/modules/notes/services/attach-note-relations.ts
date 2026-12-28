@@ -1,14 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { noteLinks, noteTags, noteTasks, tags } from '../../../database/schema';
-import type { Database } from '../../Database';
 import { groupValuesByOwner, readOwnedValues } from '../../common/utils/owned-values';
-import type { NoteSummary } from '../types';
-
-/** Names the stored notes to complete; at most 100, the D1 limit of bound parameters. */
-export interface AttachNoteRelationsParams<TRow> {
-  readonly database: Database;
-  readonly rows: readonly TRow[];
-}
+import type { AttachNoteRelationsParams, NoteSummary } from '../types';
 
 /**
  * Adds the relation fields shared by complete notes and collection summaries, in three queries
