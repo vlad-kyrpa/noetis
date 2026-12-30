@@ -3,6 +3,7 @@ import type {
   AddDaysParams,
   AddMonthsParams,
   AddYearsParams,
+  DateRange,
   FirstDayOfMonthParams,
   IsoDate,
 } from './types';
@@ -35,6 +36,20 @@ export const parseIsoDate = (candidate: string): IsoDate | undefined => {
 /** Steps a day forward or back in UTC, so DST transitions can never skip or repeat a day. */
 export const addDays = ({ date, days }: AddDaysParams): IsoDate =>
   formatUtcDay(new Date(toUtcMidnight(date).getTime() + days * MILLISECONDS_PER_DAY)) as IsoDate;
+
+/** Counts the days of an inclusive range. */
+export const countDaysBetween = ({ from, until }: DateRange): number =>
+  (toUtcMidnight(until).getTime() - toUtcMidnight(from).getTime()) / MILLISECONDS_PER_DAY + 1;
+
+/** The same day of an earlier year; 29 February becomes 1 March where that year has none. */
+export const subtractYears = ({ date, years }: AddYearsParams): IsoDate => {
+  const instant = toUtcMidnight(date);
+  const earlier = new Date(
+    Date.UTC(instant.getUTCFullYear() - years, instant.getUTCMonth(), instant.getUTCDate()),
+  );
+
+  return formatUtcDay(earlier) as IsoDate;
+};
 
 /** Gives the ISO weekday of a day, independent of the viewer's time zone. */
 export const weekdayOf = (date: IsoDate): Weekday => {

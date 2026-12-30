@@ -3,6 +3,13 @@ export const routes = {
   login: '/login',
   register: '/register',
   menu: '/menu',
+  calendar: {
+    root: '/calendar',
+    week: '/calendar/week',
+    month: '/calendar/month',
+    create: '/calendar/new',
+    details: '/calendar/events/:eventId',
+  },
   tasks: {
     root: '/tasks',
     views: '/tasks/views',
