@@ -11,7 +11,6 @@ import type {
   ShiftCalendarPeriodParams,
 } from '../types';
 
-// Days are UTC midnights, so titles are formatted in UTC to show the same day.
 const TITLE_TIME_ZONE = 'UTC';
 const ONE_PERIOD = 1;
 

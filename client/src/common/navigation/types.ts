@@ -4,6 +4,7 @@ export enum AppArea {
   Tasks = 'tasks',
   Notes = 'notes',
   Expenses = 'expenses',
+  Calendar = 'calendar',
   Menu = 'menu',
 }
 

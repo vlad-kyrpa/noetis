@@ -109,11 +109,13 @@ export interface CalendarPeriodDefinition {
   readonly titleFormat: Intl.DateTimeFormatOptions;
 }
 
+// A day whose period is wanted.
 export interface SnapPeriodParams {
   readonly date: IsoDate;
   readonly firstDayOfWeek: Weekday;
 }
 
+// A period and how far to move from it.
 export interface StepPeriodParams {
   readonly anchor: IsoDate;
   readonly steps: number;
@@ -124,16 +126,18 @@ export interface ZonedInstantParams {
   readonly timeZone: string;
 }
 
+// A wall-clock reading, the values of a date and a time input.
 export interface LocalDateTime {
   readonly date: IsoDate;
-  // Wall-clock time as `HH:mm`, the value of a time input.
   readonly time: string;
 }
 
+// A local date and time to turn into an instant.
 export interface ResolveZonedInstantParams extends ZonedInstantParams {
   readonly time: string;
 }
 
+// An instant to show in a time zone.
 export interface ReadZonedDateTimeParams {
   readonly instant: Date;
   readonly timeZone: string;

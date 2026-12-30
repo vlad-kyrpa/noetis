@@ -5,7 +5,6 @@ import type { EventRepeat, ValidateEventParams } from '../types';
 const MILLISECONDS_PER_DAY = 86_400_000;
 const UNREADABLE_INSTANT = '';
 
-// The longest block of a series: longer ones would overlap the next occurrence.
 const FREQUENCY_TO_LONGEST_DAYS: Readonly<Record<EventFrequency, number>> = {
   [EventFrequency.Daily]: 1,
   [EventFrequency.Weekly]: 7,
@@ -20,6 +19,7 @@ const FREQUENCY_TO_TOO_LONG_ISSUE: Readonly<Record<EventFrequency, string>> = {
   [EventFrequency.Yearly]: 'A yearly event can last at most 365 days.',
 };
 
+/** A series block whose start and end are in order. */
 interface FindRepeatIssuesParams {
   readonly earliestRepeatStart: Date;
   readonly endsAt: string;

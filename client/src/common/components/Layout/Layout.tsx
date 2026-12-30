@@ -1,4 +1,4 @@
-import { House, ListTodo, Menu, NotebookPen, WalletCards } from 'lucide-react';
+import { CalendarDays, House, ListTodo, Menu, NotebookPen, WalletCards } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { routes } from '../../../routes';
@@ -44,6 +44,12 @@ export const Layout = ({ addActionTrees, children }: LayoutProps) => {
         label: 'Expenses',
         icon: WalletCards,
         onClick: () => navigate(routes.expenses.root),
+      },
+      {
+        id: AppArea.Calendar,
+        label: 'Calendar',
+        icon: CalendarDays,
+        onClick: () => navigate(routes.calendar.root),
       },
       { id: AppArea.Menu, label: 'Menu', icon: Menu, onClick: () => navigate(routes.menu) },
     ],

@@ -7,7 +7,6 @@ import { validateEventInput } from './validators';
 const EVENTS_MODULE_PATH = '/events';
 const EVENTS_ROOT = '';
 const TAGS_QUERY_SEPARATOR = ',';
-// A series change can touch any cached range or event.
 const CHANGED_CACHE_KEYS: readonly CacheKey[] = [CacheKey.Events];
 
 // Binds the event endpoints to a pre-authorised backend client.

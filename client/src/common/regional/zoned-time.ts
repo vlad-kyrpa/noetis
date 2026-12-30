@@ -24,7 +24,6 @@ const TIME_OF_DAY_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MILLISECONDS_PER_MINUTE = 60 * MILLISECONDS_PER_SECOND;
 const MILLISECONDS_PER_DAY = 24 * 60 * MILLISECONDS_PER_MINUTE;
 const MINUTES_PER_HOUR = 60;
-// Positions of `YYYY-MM-DD` and `HH:mm` inside an ISO 8601 instant.
 const ISO_DATE_END = 10;
 const ISO_TIME_START = 11;
 const ISO_TIME_END = 16;
@@ -49,8 +48,8 @@ const readZoneOffset = ({ instant, timeZone }: ZoneOffsetParams): number => {
   return wallClockAsUtc - wholeSecondInstant;
 };
 
+// A wall-clock reading written as if it were UTC, and the zone it was read in.
 interface ResolveWallClockParams {
-  // The wall-clock reading, written as if it were a UTC instant.
   readonly wallClockAsUtc: number;
   readonly timeZone: string;
 }

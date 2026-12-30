@@ -1,0 +1,52 @@
+.event-list[aria-busy='true'] {
+  opacity: var(--opacity-busy);
+}
+
+.event-day + .event-day {
+  border-block-start: var(--border-width) solid var(--color-border-strong);
+}
+
+.event-day-heading {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.event-day-empty {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+
+.event-rows {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.event-row + .event-row {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+/* The whole row is the link, so it carries the row layout and hover state. */
+.event-row-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--row-min-height);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+
+.event-row-link:hover {
+  background: var(--color-surface-hover);
+}
+
+.event-row-link:focus-visible {
+  outline-offset: calc(var(--border-width) * -2);
+}
+
+.event-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import type { IsoDate } from './types';
+import { toIsoDate } from './iso-date-fixtures';
 import { readZonedDateTime, resolveZonedInstant, startOfZonedDay } from './zoned-time';
 
 interface LocalCase {
@@ -10,7 +10,6 @@ interface LocalCase {
   readonly timeZone: string;
 }
 
-// Kyiv jumps from 03:00 to 04:00 on 29 March 2026 and repeats 03:00–04:00 on 25 October 2026.
 const EXACT_LOCAL_TIMES = new Map<string, LocalCase>([
   [
     'a UTC time',
@@ -45,7 +44,7 @@ const atUtc = (minute: string): Date => new Date(`${minute}:00.000Z`);
 describe('when converting between local and UTC time', () => {
   for (const [name, { date, instant, time, timeZone }] of EXACT_LOCAL_TIMES) {
     it(`turns ${name} into its instant`, () => {
-      const resolved = resolveZonedInstant({ date: date as IsoDate, time, timeZone });
+      const resolved = resolveZonedInstant({ date: toIsoDate(date), time, timeZone });
 
       assert.deepEqual(resolved, atUtc(instant));
     });
@@ -56,7 +55,7 @@ describe('when converting between local and UTC time', () => {
   }
 
   it('moves a time the clock skips forward by the length of the jump', () => {
-    const date = '2026-03-29' as IsoDate;
+    const date = toIsoDate('2026-03-29');
     const resolved = resolveZonedInstant({ date, time: '03:30', timeZone: 'Europe/Kyiv' });
 
     assert.deepEqual(resolved, atUtc('2026-03-29T01:30'));
@@ -70,7 +69,7 @@ describe('when converting between local and UTC time', () => {
   });
 
   it('takes the earlier of the two instants of a repeated time', () => {
-    const date = '2026-10-25' as IsoDate;
+    const date = toIsoDate('2026-10-25');
     const resolved = resolveZonedInstant({ date, time: '03:30', timeZone: 'Europe/Kyiv' });
 
     assert.deepEqual(resolved, atUtc('2026-10-25T00:30'));
@@ -92,7 +91,7 @@ describe('when converting between local and UTC time', () => {
 
   for (const time of ['', '9:30', '24:00', '12:60']) {
     it(`refuses "${time}" as a time of day`, () => {
-      const date = '2026-05-01' as IsoDate;
+      const date = toIsoDate('2026-05-01');
 
       assert.equal(resolveZonedInstant({ date, time, timeZone: 'UTC' }), undefined);
     });
@@ -112,7 +111,7 @@ describe('when finding the start of a local day', () => {
 
   for (const [name, [date, timeZone, expected]] of cases) {
     it(`starts ${name} at its first instant`, () => {
-      assert.deepEqual(startOfZonedDay({ date: date as IsoDate, timeZone }), atUtc(expected));
+      assert.deepEqual(startOfZonedDay({ date: toIsoDate(date), timeZone }), atUtc(expected));
     });
   }
 });

@@ -71,7 +71,6 @@ describe('when checking an event before saving', () => {
     assert.deepEqual(listRefusedFields(changes), []);
   });
 
-  // The longest block of each frequency, and one minute more.
   const limits: Readonly<Record<EventFrequency, readonly [string, string]>> = {
     [EventFrequency.Daily]: ['2026-11-05T09:00:00.000Z', '2026-11-05T09:01:00.000Z'],
     [EventFrequency.Weekly]: ['2026-11-11T09:00:00.000Z', '2026-11-11T09:01:00.000Z'],

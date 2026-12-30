@@ -1,20 +1,35 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import type { IsoDate } from '../../../common/regional/types';
+import { toIsoDate } from '../../../common/regional/iso-date-fixtures';
 import type { CalendarEvent } from '../types';
 import { createCalendarEvent } from './event-fixtures';
 import { formatEventTime, groupEventsByDay } from './group-events-by-day';
 
-const DAYS = ['2026-11-03', '2026-11-04', '2026-11-05'] as IsoDate[];
+const DAYS = ['2026-11-03', '2026-11-04', '2026-11-05'].map(toIsoDate);
+
+/** The events to group and the zone to group them in. */
+interface ListIdsByDayParams {
+  readonly events: readonly CalendarEvent[];
+  readonly timeZone?: string;
+}
+
+/** UTC minutes, written as `YYYY-MM-DDTHH:mm`. */
+interface EventBetweenParams {
+  readonly from: string;
+  readonly until: string;
+}
 
 // The ids each listed day shows, in order.
-const listIdsByDay = (events: readonly CalendarEvent[], timeZone = 'UTC') =>
+const listIdsByDay = ({
+  events,
+  timeZone = 'UTC',
+}: ListIdsByDayParams): readonly (readonly string[])[] =>
   groupEventsByDay({ days: DAYS, events, locale: 'en-GB', timeZone }).map((day) =>
     day.events.map((event) => event.id),
   );
 
 // An event covering the given UTC minutes.
-const eventBetween = (from: string, until: string): CalendarEvent =>
+const eventBetween = ({ from, until }: EventBetweenParams): CalendarEvent =>
   createCalendarEvent({ endsAt: `${until}:00.000Z`, startsAt: `${from}:00.000Z` });
 
 /** Protects which local day each event is listed under. */
@@ -51,21 +66,28 @@ describe('when grouping events by day', () => {
 
   for (const [behaviour, [from, until, expected]] of cases) {
     it(`puts an event ${behaviour}`, () => {
-      assert.deepEqual(listIdsByDay([eventBetween(from, until)]), expected);
+      assert.deepEqual(listIdsByDay({ events: [eventBetween({ from, until })] }), expected);
     });
   }
 
   it('uses the local day, not the UTC one', () => {
-    const event = eventBetween('2026-11-03T20:00', '2026-11-03T21:00');
+    const event = eventBetween({ from: '2026-11-03T20:00', until: '2026-11-03T21:00' });
 
-    assert.deepEqual(listIdsByDay([event], 'Asia/Tokyo'), [[], ['event-1'], []]);
+    assert.deepEqual(listIdsByDay({ events: [event], timeZone: 'Asia/Tokyo' }), [
+      [],
+      ['event-1'],
+      [],
+    ]);
   });
 
   it('keeps the order the events came in', () => {
-    const first = eventBetween('2026-11-04T08:00', '2026-11-04T12:00');
-    const second = { ...eventBetween('2026-11-04T09:00', '2026-11-04T10:00'), id: 'event-2' };
+    const first = eventBetween({ from: '2026-11-04T08:00', until: '2026-11-04T12:00' });
+    const second = {
+      ...eventBetween({ from: '2026-11-04T09:00', until: '2026-11-04T10:00' }),
+      id: 'event-2',
+    };
 
-    assert.deepEqual(listIdsByDay([first, second]), [[], ['event-1', 'event-2'], []]);
+    assert.deepEqual(listIdsByDay({ events: [first, second] }), [[], ['event-1', 'event-2'], []]);
   });
 });
 

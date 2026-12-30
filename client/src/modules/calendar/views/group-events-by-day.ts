@@ -2,7 +2,6 @@ import { addDays, toUtcMidnight } from '../../../common/regional/iso-date';
 import { readZonedDateTime, startOfZonedDay } from '../../../common/regional/zoned-time';
 import type { EventDay, FormatEventTimeParams, GroupEventsByDayParams } from '../types';
 
-// Day headings are read in UTC because days are UTC midnights.
 const DAY_HEADING_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   month: 'short',

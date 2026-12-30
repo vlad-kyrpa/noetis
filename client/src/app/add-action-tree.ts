@@ -57,5 +57,9 @@ export const ADD_ACTION_TREES: AddActionTrees = {
     areaRoutes: routes.expenses,
     createRecordLabel: 'Add record',
   }),
+  [AppArea.Calendar]: {
+    pattern: routes.calendar.root,
+    value: { label: 'Create event', route: routes.calendar.create },
+  },
   [AppArea.Menu]: { pattern: routes.menu, value: null },
 };

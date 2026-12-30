@@ -6,9 +6,10 @@ import type { BackendClient, BackendResult } from '../../../common/backend-clien
 import { fail, ok } from '../../../common/result/result';
 import { createCalendarEvent } from '../views/event-fixtures';
 import { EventFrequency, EventScope } from '../types';
-import type { EventInput } from '../types';
+import type { EventInput, EventsClient } from '../types';
 import { eventsClientModule } from './events-client';
 
+/** What the fake backend saw of one request. */
 interface SentCall {
   readonly body?: unknown;
   readonly cacheKey?: CacheKey;
@@ -18,6 +19,13 @@ interface SentCall {
   readonly query?: HttpQuery;
 }
 
+/** A read the fake backend answers. */
+interface AnswerReadParams<Value> {
+  readonly call: SentCall;
+  readonly decode: (value: unknown) => Value | undefined;
+}
+
+/** A write the fake backend answers. */
 interface AnswerCallParams<Body, Value> {
   readonly call: SentCall & { readonly body: Body };
   readonly decode: (value: unknown) => Value | undefined;
@@ -44,10 +52,10 @@ const createFakeBackend = (
   const sentCalls: SentCall[] = [];
 
   // Records a read and decodes the configured reply.
-  const answerRead = async <Value>(
-    call: SentCall,
-    decode: (value: unknown) => Value | undefined,
-  ): BackendResult<Value> => {
+  const answerRead = async <Value>({
+    call,
+    decode,
+  }: AnswerReadParams<Value>): BackendResult<Value> => {
     sentCalls.push(call);
     const decoded = decode(reply);
 
@@ -64,7 +72,7 @@ const createFakeBackend = (
 
     return Object.keys(issues).length > 0
       ? fail({ issues, kind: ApiFailureKind.Validation })
-      : answerRead(call, decode);
+      : answerRead({ call, decode });
   };
 
   return {
@@ -77,7 +85,7 @@ const createFakeBackend = (
         return answerWrite({ call, decode, validator });
       },
       get: async ({ cacheKey, decode, path, query }) =>
-        answerRead({ cacheKey, method: HttpMethod.Get, path, query }, decode),
+        answerRead({ call: { cacheKey, method: HttpMethod.Get, path, query }, decode }),
       post: async ({ body, clearCacheKeys, decode, path, validator }) => {
         const call = { body, clearCacheKeys, method: HttpMethod.Post, path };
 
@@ -93,8 +101,14 @@ const createFakeBackend = (
   };
 };
 
+/** The client under test and what it sent. */
+interface RecordingEventsClient {
+  readonly eventsClient: EventsClient;
+  readonly sentCalls: readonly SentCall[];
+}
+
 // The client under test with the calls it sends.
-const createEventsClient = (reply: unknown) => {
+const createEventsClient = (reply: unknown): RecordingEventsClient => {
   const { client, sentCalls } = createFakeBackend(reply);
 
   return { eventsClient: eventsClientModule.create(client), sentCalls };

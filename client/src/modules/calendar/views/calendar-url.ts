@@ -18,7 +18,6 @@ import { CALENDAR_PERIOD_DEFINITIONS, listPeriodDays } from './calendar-periods'
 export const DATE_PARAM = 'date';
 export const TAGS_PARAM = 'tags';
 const TAGS_PARAM_SEPARATOR = ',';
-// Only needed to split a relative URL; it never leaves this module.
 const PARSING_ORIGIN = 'http://calendar.invalid';
 
 export const CALENDAR_PERIOD_ROUTES: Readonly<Record<CalendarPeriodKind, string>> = {
@@ -26,6 +25,7 @@ export const CALENDAR_PERIOD_ROUTES: Readonly<Record<CalendarPeriodKind, string>
   [CalendarPeriodKind.Month]: routes.calendar.month,
 };
 
+/** The raw parameters of a calendar list URL. */
 interface CalendarLocation {
   readonly dateParam: string | null;
   readonly kind: CalendarPeriodKind;

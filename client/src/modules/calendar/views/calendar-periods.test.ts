@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { toIsoDate } from '../../../common/regional/iso-date-fixtures';
 import { PeriodDirection } from '../../../common/regional/types';
-import type { IsoDate } from '../../../common/regional/types';
 import { CalendarPeriodKind } from '../types';
 import type { CalendarPeriod } from '../types';
 import {
@@ -12,8 +12,8 @@ import {
 } from './calendar-periods';
 
 const MILLISECONDS_PER_DAY = 86_400_000;
-const WEEK: CalendarPeriod = { anchor: '2026-11-02' as IsoDate, kind: CalendarPeriodKind.Week };
-const MONTH: CalendarPeriod = { anchor: '2026-10-01' as IsoDate, kind: CalendarPeriodKind.Month };
+const WEEK: CalendarPeriod = { anchor: toIsoDate('2026-11-02'), kind: CalendarPeriodKind.Week };
+const MONTH: CalendarPeriod = { anchor: toIsoDate('2026-10-01'), kind: CalendarPeriodKind.Month };
 
 /** Protects which days a calendar period lists and asks the backend for. */
 describe('when a calendar period is open', () => {

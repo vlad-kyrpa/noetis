@@ -6,6 +6,7 @@ export const APP_AREA_ROUTE_ROOTS: Readonly<Record<AppArea, string>> = {
   [AppArea.Tasks]: routes.tasks.root,
   [AppArea.Notes]: routes.notes.root,
   [AppArea.Expenses]: routes.expenses.root,
+  [AppArea.Calendar]: routes.calendar.root,
   [AppArea.Menu]: routes.menu,
 };
 

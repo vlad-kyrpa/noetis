@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import type { IsoDate } from '../../../common/regional/types';
+import { toIsoDate } from '../../../common/regional/iso-date-fixtures';
 import { EventFrequency, EventScope } from '../types';
-import type { EventDraft } from '../types';
+import type { CalendarEvent, EventDraft } from '../types';
 import {
   createEventDraft,
   createNewEventDraft,
@@ -17,12 +17,17 @@ import { createCalendarEvent } from './event-fixtures';
 const TIME_ZONE = 'Europe/Kyiv';
 const ONE_TIME_EVENT = createCalendarEvent({ description: 'Daily sync', tags: ['work'] });
 const SERIES_EVENT = createCalendarEvent({
-  // Exclusive: the last day is 30 November in Kyiv.
   repeat: { frequency: EventFrequency.Weekly, until: '2026-11-30T22:00:00.000Z' },
 });
 
+/** A saved event and the fields a user changed. */
+interface EditDraftParams {
+  readonly changes: Partial<EventDraft>;
+  readonly event: CalendarEvent;
+}
+
 // The draft of a saved event with some fields changed, as a user would leave the form.
-const editDraft = (event: typeof SERIES_EVENT, changes: Partial<EventDraft>): EventDraft => ({
+const editDraft = ({ changes, event }: EditDraftParams): EventDraft => ({
   ...createEventDraft({ event, timeZone: TIME_ZONE }),
   ...changes,
 });
@@ -44,7 +49,7 @@ describe('when opening the event form', () => {
   });
 
   it('starts a new one-time event on the chosen day with its tags', () => {
-    const draft = createNewEventDraft({ date: '2026-11-04' as IsoDate, tags: ['work', 'home'] });
+    const draft = createNewEventDraft({ date: toIsoDate('2026-11-04'), tags: ['work', 'home'] });
 
     assert.deepEqual(draft, {
       description: '',
@@ -63,12 +68,15 @@ describe('when opening the event form', () => {
 /** Protects what a submitted form is saved as. */
 describe('when saving the event form', () => {
   it('sends trimmed text, unique tags and UTC instants', () => {
-    const draft = editDraft(SERIES_EVENT, {
-      description: '  Notes  ',
-      endTime: '13:00',
-      startTime: '12:00',
-      tagsText: 'Work, work, home',
-      title: '  Review ',
+    const draft = editDraft({
+      changes: {
+        description: '  Notes  ',
+        endTime: '13:00',
+        startTime: '12:00',
+        tagsText: 'Work, work, home',
+        title: '  Review ',
+      },
+      event: SERIES_EVENT,
     });
 
     assert.deepEqual(toEventInput({ draft, savedEvent: null, timeZone: TIME_ZONE }), {
@@ -82,14 +90,17 @@ describe('when saving the event form', () => {
   });
 
   it('sends no description and no repeat when both are blank', () => {
-    const draft = editDraft(SERIES_EVENT, { description: ' ', frequency: null });
+    const draft = editDraft({
+      changes: { description: ' ', frequency: null },
+      event: SERIES_EVENT,
+    });
     const input = toEventInput({ draft, savedEvent: null, timeZone: TIME_ZONE });
 
     assert.deepEqual([input.description, input.repeat], [null, null]);
   });
 
   it('repeats without end when the last day is blank', () => {
-    const draft = editDraft(SERIES_EVENT, { lastDay: '' });
+    const draft = editDraft({ changes: { lastDay: '' }, event: SERIES_EVENT });
     const input = toEventInput({ draft, savedEvent: null, timeZone: TIME_ZONE });
 
     assert.deepEqual(input.repeat, { frequency: EventFrequency.Weekly, until: null });
@@ -100,14 +111,14 @@ describe('when saving the event form', () => {
     ['time', { startTime: '' }],
   ])) {
     it(`marks a start with a blank ${name} as missing`, () => {
-      const draft = editDraft(SERIES_EVENT, changes);
+      const draft = editDraft({ changes, event: SERIES_EVENT });
 
       assert.equal(toEventInput({ draft, savedEvent: null, timeZone: TIME_ZONE }).startsAt, '');
     });
   }
 
   it('marks an unreadable last day as invalid rather than endless', () => {
-    const draft = editDraft(SERIES_EVENT, { lastDay: '20260-01-01' });
+    const draft = editDraft({ changes: { lastDay: '20260-01-01' }, event: SERIES_EVENT });
     const input = toEventInput({ draft, savedEvent: null, timeZone: TIME_ZONE });
 
     assert.equal(input.repeat?.until, '');
@@ -118,7 +129,7 @@ describe('when saving the event form', () => {
       endsAt: '2026-10-25T01:45:00.000Z',
       startsAt: '2026-10-25T01:30:00.000Z',
     });
-    const draft = editDraft(event, { title: 'Renamed' });
+    const draft = editDraft({ changes: { title: 'Renamed' }, event });
     const input = toEventInput({ draft, savedEvent: event, timeZone: TIME_ZONE });
 
     assert.deepEqual([input.startsAt, input.endsAt], [event.startsAt, event.endsAt]);
@@ -128,14 +139,14 @@ describe('when saving the event form', () => {
     const event = createCalendarEvent({
       repeat: { frequency: EventFrequency.Daily, until: '2026-11-30T05:00:00.000Z' },
     });
-    const draft = editDraft(event, {});
+    const draft = editDraft({ changes: {}, event });
     const input = toEventInput({ draft, savedEvent: event, timeZone: TIME_ZONE });
 
     assert.equal(input.repeat?.until, '2026-11-30T05:00:00.000Z');
   });
 
   it('converts a changed start of a saved event', () => {
-    const draft = editDraft(SERIES_EVENT, { startTime: '10:00' });
+    const draft = editDraft({ changes: { startTime: '10:00' }, event: SERIES_EVENT });
     const input = toEventInput({ draft, savedEvent: SERIES_EVENT, timeZone: TIME_ZONE });
 
     assert.equal(input.startsAt, '2026-11-04T08:00:00.000Z');
@@ -143,7 +154,7 @@ describe('when saving the event form', () => {
 
   it('leaves the repeat rule out when only one day changes', () => {
     const input = toEventInput({
-      draft: editDraft(SERIES_EVENT, {}),
+      draft: editDraft({ changes: {}, event: SERIES_EVENT }),
       savedEvent: SERIES_EVENT,
       timeZone: TIME_ZONE,
     });
@@ -164,7 +175,7 @@ describe('when saving the event form', () => {
 describe('when comparing the form with the saved event', () => {
   it('ignores whitespace, tag case and tag order', () => {
     const event = createCalendarEvent({ tags: ['home', 'work'] });
-    const draft = editDraft(event, { tagsText: 'Work, Home', title: ' Standup ' });
+    const draft = editDraft({ changes: { tagsText: 'Work, Home', title: ' Standup ' }, event });
 
     assert.equal(hasEventDraftChanges({ draft, event, timeZone: TIME_ZONE }), false);
   });
@@ -183,7 +194,7 @@ describe('when comparing the form with the saved event', () => {
 
   for (const [field, value] of Object.entries(changes)) {
     it(`sees a changed ${field}`, () => {
-      const draft = editDraft(SERIES_EVENT, { [field]: value });
+      const draft = editDraft({ changes: { [field]: value }, event: SERIES_EVENT });
 
       assert.equal(hasEventDraftChanges({ draft, event: SERIES_EVENT, timeZone: TIME_ZONE }), true);
     });
@@ -218,7 +229,7 @@ describe('when choosing what a save applies to', () => {
 
   for (const [behaviour, [event, edits, expected]] of cases) {
     it(`offers ${behaviour}`, () => {
-      const draft = editDraft(event, edits);
+      const draft = editDraft({ changes: edits, event });
 
       assert.deepEqual(listSaveScopes({ draft, event, timeZone: TIME_ZONE }), expected);
     });
@@ -230,7 +241,7 @@ describe('when finding the earliest start of a series', () => {
   it('is the local midnight ten years before today', () => {
     const earliest = resolveEarliestRepeatStart({
       timeZone: TIME_ZONE,
-      today: '2026-11-04' as IsoDate,
+      today: toIsoDate('2026-11-04'),
     });
 
     assert.equal(earliest.toISOString(), '2016-11-03T22:00:00.000Z');
@@ -239,7 +250,7 @@ describe('when finding the earliest start of a series', () => {
   it('moves to 1 March when ten years earlier has no 29 February', () => {
     const earliest = resolveEarliestRepeatStart({
       timeZone: 'UTC',
-      today: '2028-02-29' as IsoDate,
+      today: toIsoDate('2028-02-29'),
     });
 
     assert.equal(earliest.toISOString(), '2018-03-01T00:00:00.000Z');

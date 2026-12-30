@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { toIsoDate } from '../../../common/regional/iso-date-fixtures';
 import { PeriodDirection, Weekday } from '../../../common/regional/types';
-import type { IsoDate } from '../../../common/regional/types';
 import { ExpenseBuiltInViewId, ExpenseSelectionKind } from '../types';
-import type { ExpensePeriodViewId } from '../types';
+import type { ExpensePeriodViewId, ExpenseViewSelection } from '../types';
 import {
   EXPENSE_PERIOD_DEFINITIONS,
   formatExpensePeriodTitle,
@@ -20,8 +20,7 @@ interface PeriodExpectation {
   readonly title: string;
 }
 
-// Wednesday 4 November 2026, inside every period below.
-const WEDNESDAY = '2026-11-04' as IsoDate;
+const WEDNESDAY = toIsoDate('2026-11-04');
 
 const PERIOD_EXPECTATIONS: Readonly<Record<ExpensePeriodViewId, PeriodExpectation>> = {
   [ExpenseBuiltInViewId.Day]: {
@@ -54,33 +53,40 @@ const PERIOD_EXPECTATIONS: Readonly<Record<ExpensePeriodViewId, PeriodExpectatio
   },
 };
 
+const PERIOD_VIEW_IDS: readonly ExpensePeriodViewId[] = [
+  ExpenseBuiltInViewId.Day,
+  ExpenseBuiltInViewId.Week,
+  ExpenseBuiltInViewId.Month,
+  ExpenseBuiltInViewId.Year,
+];
+
 // Resolves the period a `?date=2026-11-04` link opens in a Monday-first region.
-const selectPeriod = (viewId: ExpensePeriodViewId) =>
+const selectPeriod = (viewId: ExpensePeriodViewId): ExpenseViewSelection =>
   resolveExpenseSelection({
     dateParam: WEDNESDAY,
     firstDayOfWeek: Weekday.Monday,
-    today: '2030-01-01' as IsoDate,
+    today: toIsoDate('2030-01-01'),
     viewId,
   });
 
 /** Pins how Expenses periods behave, so their definitions can move to common code. */
 describe('when an expense period is open', () => {
-  for (const [viewId, expected] of Object.entries(PERIOD_EXPECTATIONS)) {
-    const kind = viewId as ExpensePeriodViewId;
-    const period = { anchor: expected.anchor as IsoDate, kind };
+  for (const kind of PERIOD_VIEW_IDS) {
+    const expected = PERIOD_EXPECTATIONS[kind];
+    const period = { anchor: toIsoDate(expected.anchor), kind };
 
-    it(`snaps the ${viewId} to its first day`, () => {
+    it(`snaps the ${kind} to its first day`, () => {
       assert.deepEqual(selectPeriod(kind), { kind: ExpenseSelectionKind.Period, period });
     });
 
-    it(`steps the ${viewId} both ways`, () => {
+    it(`steps the ${kind} both ways`, () => {
       const previous = shiftExpensePeriod({ direction: PeriodDirection.Previous, period });
       const next = shiftExpensePeriod({ direction: PeriodDirection.Next, period });
 
       assert.deepEqual([previous.anchor, next.anchor], [expected.previous, expected.next]);
     });
 
-    it(`names the ${viewId} and its steps`, () => {
+    it(`names the ${kind} and its steps`, () => {
       const { nextLabel, previousLabel } = EXPENSE_PERIOD_DEFINITIONS[kind];
 
       assert.deepEqual([previousLabel, nextLabel], expected.labels);
@@ -103,7 +109,7 @@ describe('when an expense period is open', () => {
   });
 
   it('asks for the instants the week covers across a clock change', () => {
-    const period = { anchor: '2026-10-19' as IsoDate, kind: ExpenseBuiltInViewId.Week as const };
+    const period = { anchor: toIsoDate('2026-10-19'), kind: ExpenseBuiltInViewId.Week as const };
 
     assert.deepEqual(toPeriodExpenseListQuery({ period, timeZone: 'Europe/Kyiv' }), {
       from: '2026-10-18T21:00:00.000Z',

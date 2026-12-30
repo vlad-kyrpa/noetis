@@ -37,6 +37,18 @@ describe('when an event change fails', () => {
     });
   });
 
+  it('says the session ended', () => {
+    const feedback = toEventFormFeedback({ kind: ApiFailureKind.Unauthorized, message: 'No.' });
+
+    assert.equal(feedback.message, 'Your session ended. Log in again to save the event.');
+  });
+
+  it('says the answer could not be read', () => {
+    const feedback = toEventFormFeedback({ kind: ApiFailureKind.Decode });
+
+    assert.equal(feedback.message, 'The server sent an unexpected response.');
+  });
+
   it('names a lost connection', () => {
     const feedback = toEventFormFeedback({ kind: ApiFailureKind.Network });
 

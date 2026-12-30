@@ -19,6 +19,11 @@ import { RequireAuth } from './modules/auth/components/RequireAuth';
 import { AuthProvider } from './modules/auth/context/AuthProvider';
 import { LoginPage } from './modules/auth/pages/LoginPage';
 import { RegisterPage } from './modules/auth/pages/RegisterPage';
+import { CalendarPage } from './modules/calendar/pages/CalendarPage';
+import { CalendarRedirect } from './modules/calendar/pages/CalendarRedirect';
+import { CreateEventPage } from './modules/calendar/pages/CreateEventPage';
+import { EventDetailsPage } from './modules/calendar/pages/EventDetailsPage';
+import { CalendarPeriodKind } from './modules/calendar/types';
 import { CreateNotePage } from './modules/notes/pages/CreateNotePage';
 import { NoteDetailsPage } from './modules/notes/pages/NoteDetailsPage';
 import { CreateNoteViewPage } from './modules/notes/pages/CreateNoteViewPage';
@@ -97,6 +102,17 @@ function App(): ReactElement {
                     <Route element={<EditExpenseViewPage />} path={EXPENSES_CHILD_PATHS.editView} />
                     <Route element={<ExpenseDetailsPage />} path={EXPENSES_CHILD_PATHS.expense} />
                   </Route>
+                  <Route element={<CalendarRedirect />} path={routes.calendar.root} />
+                  <Route
+                    element={<CalendarPage kind={CalendarPeriodKind.Week} />}
+                    path={routes.calendar.week}
+                  />
+                  <Route
+                    element={<CalendarPage kind={CalendarPeriodKind.Month} />}
+                    path={routes.calendar.month}
+                  />
+                  <Route element={<CreateEventPage />} path={routes.calendar.create} />
+                  <Route element={<EventDetailsPage />} path={routes.calendar.details} />
                   <Route element={<MenuPage />} path={`${routes.menu}/*`} />
                 </Route>
               </Route>

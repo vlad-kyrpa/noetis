@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { toIsoDate } from '../../../common/regional/iso-date-fixtures';
 import { Weekday } from '../../../common/regional/types';
-import type { IsoDate } from '../../../common/regional/types';
 import { CalendarPeriodKind } from '../types';
+import type { CalendarSelection } from '../types';
 import {
   createCalendarPath,
   createSavedEventPath,
@@ -10,10 +11,16 @@ import {
   resolveNewEventDefaults,
 } from './calendar-url';
 
-const TODAY = '2026-11-04' as IsoDate;
+const TODAY = toIsoDate('2026-11-04');
+
+/** The two parameters of a calendar URL. */
+interface ReadWeekParams {
+  readonly dateParam: string | null;
+  readonly tagsParam: string | null;
+}
 
 // Reads a week URL's parameters in a Monday-first region.
-const readWeek = (dateParam: string | null, tagsParam: string | null) =>
+const readWeek = ({ dateParam, tagsParam }: ReadWeekParams): CalendarSelection =>
   readCalendarSelection({
     dateParam,
     firstDayOfWeek: Weekday.Monday,
@@ -25,7 +32,7 @@ const readWeek = (dateParam: string | null, tagsParam: string | null) =>
 /** Protects the calendar state kept in the URL. */
 describe('when reading the calendar URL', () => {
   it('opens the week of the named day with its tags', () => {
-    assert.deepEqual(readWeek('2026-10-01', 'work,home'), {
+    assert.deepEqual(readWeek({ dateParam: '2026-10-01', tagsParam: 'work,home' }), {
       date: '2026-10-01',
       period: { anchor: '2026-09-28', kind: CalendarPeriodKind.Week },
       tags: ['work', 'home'],
@@ -37,12 +44,15 @@ describe('when reading the calendar URL', () => {
     ['an impossible date', '2026-02-30'],
   ])) {
     it(`opens today for ${name}`, () => {
-      assert.equal(readWeek(dateParam, null).date, TODAY);
+      assert.equal(readWeek({ dateParam, tagsParam: null }).date, TODAY);
     });
   }
 
   it('normalizes the tags and drops blank and repeated ones', () => {
-    assert.deepEqual(readWeek(null, ' Work,,work , Дім').tags, ['work', 'дім']);
+    assert.deepEqual(readWeek({ dateParam: null, tagsParam: ' Work,,work , Дім' }).tags, [
+      'work',
+      'дім',
+    ]);
   });
 
   it('writes the date and tags back', () => {

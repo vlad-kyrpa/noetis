@@ -7,6 +7,7 @@ import {
 import { formatTagsText, parseTagsText } from '../../../common/tags/tags-text';
 import { EventScope } from '../types';
 import type {
+  CalendarEvent,
   CreateEventDraftParams,
   CreateNewEventDraftParams,
   EventDraft,
@@ -25,6 +26,7 @@ const DEFAULT_END_TIME = '10:00';
 const EARLIEST_REPEAT_YEARS_AGO = 10;
 const MILLISECOND = 1;
 
+/** A date and time field pair with the instant it was saved as. */
 interface DraftInstantParams {
   readonly date: string;
   readonly savedInstant: string | undefined;
@@ -32,6 +34,7 @@ interface DraftInstantParams {
   readonly timeZone: string;
 }
 
+/** The exclusive end of a series and the zone to show it in. */
 interface LastDayParams {
   readonly timeZone: string;
   readonly until: string | null;
@@ -112,15 +115,15 @@ const toRepeatUntil = ({ draft, savedEvent, timeZone }: ToEventInputParams): str
 };
 
 // The repeat rule the form describes, if any.
-const toEventRepeat = (params: ToEventInputParams): EventRepeat | null => {
-  const { frequency } = params.draft;
+const toEventRepeat = (inputParams: ToEventInputParams): EventRepeat | null => {
+  const { frequency } = inputParams.draft;
 
-  return frequency === null ? null : { frequency, until: toRepeatUntil(params) };
+  return frequency === null ? null : { frequency, until: toRepeatUntil(inputParams) };
 };
 
 /** Turns the form into what is saved: trimmed text, unique tags and UTC instants. */
-export const toEventInput = (params: ToEventInputParams): EventInput => {
-  const { draft, savedEvent, timeZone } = params;
+export const toEventInput = (inputParams: ToEventInputParams): EventInput => {
+  const { draft, savedEvent, timeZone } = inputParams;
   const description = draft.description.trim();
 
   return {
@@ -131,7 +134,7 @@ export const toEventInput = (params: ToEventInputParams): EventInput => {
       time: draft.endTime,
       timeZone,
     }),
-    repeat: toEventRepeat(params),
+    repeat: toEventRepeat(inputParams),
     startsAt: toDraftInstant({
       date: draft.startDate,
       savedInstant: savedEvent?.startsAt,
@@ -195,6 +198,10 @@ export const listSaveScopes = ({
 
   return event.repeat === null ? [EventScope.One] : [EventScope.One, EventScope.ThisAndLater];
 };
+
+/** A series can lose one day or everything from it on; a one-time event is just deleted. */
+export const listDeleteScopes = ({ repeat }: CalendarEvent): readonly EventScope[] =>
+  repeat === null ? [EventScope.One] : [EventScope.One, EventScope.ThisAndLater];
 
 /** The first instant a new series may start, as the backend limits how far back it reaches. */
 export const resolveEarliestRepeatStart = ({
