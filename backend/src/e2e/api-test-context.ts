@@ -3,6 +3,10 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTestHarness, type TestHarness } from 'wrangler';
 import {
+  eventTags,
+  eventTemplateTags,
+  eventTemplates,
+  events,
   expenses,
   noteLinks,
   noteTags,
@@ -14,6 +18,7 @@ import {
   taskNotes,
   taskTags,
   tasks,
+  userPreferences,
   userRefreshTokens,
   users,
   viewTags,
@@ -81,9 +86,14 @@ const resetApiDatabase = async (database: Database): Promise<void> => {
     database.delete(taskNotes),
     database.delete(viewTags),
     database.delete(taskTags),
+    database.delete(eventTags),
+    database.delete(eventTemplateTags),
+    database.delete(userPreferences),
   ]);
+  await database.delete(events);
   // Records may still reference tags, so remove them before deleting the shared labels.
   await Promise.all([
+    database.delete(eventTemplates),
     database.delete(expenses),
     database.delete(tasks),
     database.delete(notes),

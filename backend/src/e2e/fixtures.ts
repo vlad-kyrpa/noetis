@@ -1,4 +1,8 @@
 import {
+  eventTags,
+  eventTemplateTags,
+  eventTemplates,
+  events,
   expenseTags,
   expenses,
   noteTags,
@@ -9,6 +13,7 @@ import {
   taskNotes,
   taskTags,
   tasks,
+  userPreferences,
   users,
   views,
   viewTags,
@@ -54,6 +59,11 @@ export interface ApiFixture {
   readonly taskNotes: (typeof taskNotes.$inferInsert)[];
   readonly taskTags: (typeof taskTags.$inferInsert)[];
   readonly expenseTags: (typeof expenseTags.$inferInsert)[];
+  readonly eventTemplates: (typeof eventTemplates.$inferInsert)[];
+  readonly events: (typeof events.$inferInsert)[];
+  readonly eventTemplateTags: (typeof eventTemplateTags.$inferInsert)[];
+  readonly eventTags: (typeof eventTags.$inferInsert)[];
+  readonly userPreferences: (typeof userPreferences.$inferInsert)[];
 }
 
 /** Allows a test to override only the fixture collections relevant to its scenario. */
@@ -110,6 +120,11 @@ export const createApiFixture = (overrides: ApiFixtureOverrides = {}): ApiFixtur
     // Links only the default record; tests that replace `expenses` start without links.
     expenseTags:
       overrides.expenses === undefined ? [{ expenseId: 'expense-hosting', tagId: 'tag-work' }] : [],
+    eventTemplates: [],
+    events: [],
+    eventTemplateTags: [],
+    eventTags: [],
+    userPreferences: [],
     ...overrides,
   };
 };
@@ -160,6 +175,17 @@ export const seedApiFixture = async (params: {
             fixture.views.map((view) => ({ ...view, userId: view.userId ?? defaultOwnerId })),
           ),
   ]);
+  await Promise.all([
+    fixture.eventTemplates.length === 0
+      ? Promise.resolve()
+      : database.insert(eventTemplates).values(fixture.eventTemplates),
+    fixture.userPreferences.length === 0
+      ? Promise.resolve()
+      : database.insert(userPreferences).values(fixture.userPreferences),
+  ]);
+  await (fixture.events.length === 0
+    ? Promise.resolve()
+    : database.insert(events).values(fixture.events));
   // Insert relationship rows only after every referenced record exists.
   await Promise.all([
     fixture.noteTags.length === 0
@@ -183,5 +209,11 @@ export const seedApiFixture = async (params: {
     fixture.viewTags.length === 0
       ? Promise.resolve()
       : database.insert(viewTags).values(fixture.viewTags),
+    fixture.eventTemplateTags.length === 0
+      ? Promise.resolve()
+      : database.insert(eventTemplateTags).values(fixture.eventTemplateTags),
+    fixture.eventTags.length === 0
+      ? Promise.resolve()
+      : database.insert(eventTags).values(fixture.eventTags),
   ]);
 };

@@ -223,6 +223,83 @@ export const expenseTags = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.expenseId, table.tagId] })],
 );
+/** Stores the repeat rule from which the events of one series are created. */
+export const eventTemplates = sqliteTable(
+  'event_templates',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description'),
+    startsAt: integer('starts_at', { mode: 'timestamp_ms' }).notNull(),
+    endsAt: integer('ends_at', { mode: 'timestamp_ms' }).notNull(),
+    frequency: text('frequency', { enum: ['daily', 'weekly', 'monthly', 'yearly'] }).notNull(),
+    repeatUntil: integer('repeat_until', { mode: 'timestamp_ms' }),
+    generatedUntil: integer('generated_until', { mode: 'timestamp_ms' }).notNull(),
+    revision: integer('revision').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('event_templates_user_id_index').on(table.userId)],
+);
+/** Stores one-time events and the already created days of a series. */
+export const events = sqliteTable(
+  'events',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description'),
+    startsAt: integer('starts_at', { mode: 'timestamp_ms' }).notNull(),
+    endsAt: integer('ends_at', { mode: 'timestamp_ms' }).notNull(),
+    templateId: text('template_id').references(() => eventTemplates.id, { onDelete: 'cascade' }),
+    templateSlotAt: integer('template_slot_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    index('events_user_starts_at_index').on(table.userId, table.startsAt),
+    uniqueIndex('events_template_slot_unique').on(table.templateId, table.templateSlotAt),
+  ],
+);
+/** Associates repeat rules with the tags copied to every created event. */
+export const eventTemplateTags = sqliteTable(
+  'event_template_tags',
+  {
+    templateId: text('template_id')
+      .notNull()
+      .references(() => eventTemplates.id, { onDelete: 'cascade' }),
+    tagId: text('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.templateId, table.tagId] })],
+);
+/** Associates events with any number of reusable user tags. */
+export const eventTags = sqliteTable(
+  'event_tags',
+  {
+    eventId: text('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    tagId: text('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.tagId] })],
+);
+/** Stores each user's settings as one JSON document. */
+export const userPreferences = sqliteTable('user_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  settings: text('settings').notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+});
 /** Exposes the complete Drizzle schema to the D1 adapter. */
 export const schema = {
   users,
@@ -240,4 +317,9 @@ export const schema = {
   taskNotes,
   expenses,
   expenseTags,
+  eventTemplates,
+  events,
+  eventTemplateTags,
+  eventTags,
+  userPreferences,
 };
