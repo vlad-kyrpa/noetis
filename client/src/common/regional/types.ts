@@ -98,6 +98,27 @@ export interface AddYearsParams {
   readonly years: number;
 }
 
+// Wording and arithmetic of one period kind, so headers and steps are looked up by key.
+export interface CalendarPeriodDefinition {
+  readonly nextLabel: string;
+  readonly previousLabel: string;
+  // The first day of the period containing `date`.
+  readonly snap: (params: SnapPeriodParams) => IsoDate;
+  // The first day of the period `steps` periods after the one starting at `anchor`.
+  readonly step: (params: StepPeriodParams) => IsoDate;
+  readonly titleFormat: Intl.DateTimeFormatOptions;
+}
+
+export interface SnapPeriodParams {
+  readonly date: IsoDate;
+  readonly firstDayOfWeek: Weekday;
+}
+
+export interface StepPeriodParams {
+  readonly anchor: IsoDate;
+  readonly steps: number;
+}
+
 export interface ZonedInstantParams {
   readonly date: IsoDate;
   readonly timeZone: string;
