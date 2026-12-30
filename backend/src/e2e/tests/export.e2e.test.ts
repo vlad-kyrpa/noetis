@@ -1,6 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { after, before, test } from 'node:test';
 import {
+  eventTags,
+  eventTemplateTags,
+  eventTemplates,
+  events,
   expenseTags,
   expenses,
   noteLinks,
@@ -19,7 +23,15 @@ import type { Database } from '../../modules/Database';
 import { createApiTestContext, type ApiTestContext } from '../api-test-context';
 import { seedOtherUser } from '../fixtures';
 
-const COLLECTIONS = ['notes', 'tasks', 'expenses', 'views', 'tags'] as const;
+const COLLECTIONS = [
+  'notes',
+  'tasks',
+  'expenses',
+  'views',
+  'tags',
+  'events',
+  'eventTemplates',
+] as const;
 type Collection = (typeof COLLECTIONS)[number];
 
 const OWNER_ID = 'e2e-test-user';
@@ -31,6 +43,14 @@ const MAX_BOUND_PARAMETERS = 100;
 
 const CREATED_AT = new Date('2026-01-02T03:04:05.000Z');
 const UPDATED_AT = new Date('2026-01-03T04:05:06.000Z');
+const EVENT_TIMES = {
+  startsAt: new Date('2026-02-01T09:00:00.000Z'),
+  endsAt: new Date('2026-02-01T10:00:00.000Z'),
+};
+const SERIALIZED_EVENT_TIMES = {
+  startsAt: '2026-02-01T09:00:00.000Z',
+  endsAt: '2026-02-01T10:00:00.000Z',
+};
 const TIMESTAMPS = { createdAt: CREATED_AT, updatedAt: UPDATED_AT };
 const SERIALIZED_TIMESTAMPS = {
   createdAt: CREATED_AT.toISOString(),
@@ -243,6 +263,30 @@ const createLinkedRecords = ({
       ...SERIALIZED_TIMESTAMPS,
       tags: [createLabel(position)],
     })),
+    eventTemplates: positions.map((position) => ({
+      id: resolveRecordId({ collection: 'eventTemplates', position }),
+      userId,
+      title: `Series ${position}`,
+      description: null,
+      ...SERIALIZED_EVENT_TIMES,
+      frequency: 'weekly',
+      repeatUntil: null,
+      generatedUntil: SERIALIZED_EVENT_TIMES.endsAt,
+      revision: 1,
+      ...SERIALIZED_TIMESTAMPS,
+      tags: [createLabel(position)],
+    })),
+    events: positions.map((position) => ({
+      id: resolveRecordId({ collection: 'events', position }),
+      userId,
+      title: `Event ${position}`,
+      description: `Description ${position}`,
+      ...SERIALIZED_EVENT_TIMES,
+      templateId: resolveRecordId({ collection: 'eventTemplates', position }),
+      templateSlotAt: SERIALIZED_EVENT_TIMES.startsAt,
+      ...SERIALIZED_TIMESTAMPS,
+      tags: [createLabel(position)],
+    })),
   };
 };
 
@@ -311,6 +355,46 @@ const seedLinkedRecords = async ({
       ...TIMESTAMPS,
     })),
     insertChunk: (chunk) => database.insert(views).values(chunk),
+  });
+  await insertInChunks({
+    rows: positions.map((position) => ({
+      id: resolveRecordId({ collection: 'eventTemplates', position }),
+      userId,
+      title: `Series ${position}`,
+      ...EVENT_TIMES,
+      frequency: 'weekly' as const,
+      generatedUntil: EVENT_TIMES.endsAt,
+      revision: 1,
+      ...TIMESTAMPS,
+    })),
+    insertChunk: (chunk) => database.insert(eventTemplates).values(chunk),
+  });
+  await insertInChunks({
+    rows: positions.map((position) => ({
+      id: resolveRecordId({ collection: 'events', position }),
+      userId,
+      title: `Event ${position}`,
+      description: `Description ${position}`,
+      ...EVENT_TIMES,
+      templateId: resolveRecordId({ collection: 'eventTemplates', position }),
+      templateSlotAt: EVENT_TIMES.startsAt,
+      ...TIMESTAMPS,
+    })),
+    insertChunk: (chunk) => database.insert(events).values(chunk),
+  });
+  await insertInChunks({
+    rows: positions.map((position) => ({
+      templateId: resolveRecordId({ collection: 'eventTemplates', position }),
+      tagId: resolveRecordId({ collection: 'tags', position }),
+    })),
+    insertChunk: (chunk) => database.insert(eventTemplateTags).values(chunk),
+  });
+  await insertInChunks({
+    rows: positions.map((position) => ({
+      eventId: resolveRecordId({ collection: 'events', position }),
+      tagId: resolveRecordId({ collection: 'tags', position }),
+    })),
+    insertChunk: (chunk) => database.insert(eventTags).values(chunk),
   });
   await insertInChunks({
     rows: positions.map((position) => ({
@@ -393,7 +477,7 @@ test('GET /api/export/:collection', async (suite) => {
           (await getContext().fetch(`/api/export/${collection}`, { authenticated: false })).status,
       ),
     );
-    assert.deepEqual(statuses, [401, 401, 401, 401, 401, 401]);
+    assert.deepEqual(statuses, [401, 401, 401, 401, 401, 401, 401, 401]);
   });
 
   await suite.test('rejects an unknown collection as an invalid request', async () => {
@@ -445,6 +529,35 @@ test('GET /api/export/:collection', async (suite) => {
         { id: 'view-bare', userId, type: 'task', title: 'All', ...TIMESTAMPS },
         { id: 'view-work', userId, type: 'expense', title: 'Work', ...TIMESTAMPS },
       ]);
+      await database.insert(eventTemplates).values({
+        id: 'template-gym',
+        userId,
+        title: 'Gym',
+        ...EVENT_TIMES,
+        frequency: 'daily',
+        repeatUntil: EVENT_TIMES.endsAt,
+        generatedUntil: EVENT_TIMES.endsAt,
+        revision: 2,
+        ...TIMESTAMPS,
+      });
+      await database.insert(events).values([
+        { id: 'event-bare', userId, title: 'Bare', ...EVENT_TIMES, ...TIMESTAMPS },
+        {
+          id: 'event-gym',
+          userId,
+          title: 'Gym',
+          description: 'Legs.',
+          ...EVENT_TIMES,
+          templateId: 'template-gym',
+          templateSlotAt: EVENT_TIMES.startsAt,
+          ...TIMESTAMPS,
+        },
+      ]);
+      await database.insert(eventTemplateTags).values({
+        templateId: 'template-gym',
+        tagId: 'tag-home',
+      });
+      await database.insert(eventTags).values({ eventId: 'event-gym', tagId: 'tag-work' });
       await database.insert(noteTags).values([
         { noteId: 'note-plan', tagId: 'tag-home' },
         { noteId: 'note-plan', tagId: 'tag-work' },
@@ -462,6 +575,45 @@ test('GET /api/export/:collection', async (suite) => {
 
       const noRelations = { tags: [], linkedTaskIds: [], linkedNoteIds: [] };
       await assertExportMatches({
+        eventTemplates: [
+          {
+            id: 'template-gym',
+            userId,
+            title: 'Gym',
+            description: null,
+            ...SERIALIZED_EVENT_TIMES,
+            frequency: 'daily',
+            repeatUntil: SERIALIZED_EVENT_TIMES.endsAt,
+            generatedUntil: SERIALIZED_EVENT_TIMES.endsAt,
+            revision: 2,
+            ...SERIALIZED_TIMESTAMPS,
+            tags: ['home'],
+          },
+        ],
+        events: [
+          {
+            id: 'event-bare',
+            userId,
+            title: 'Bare',
+            description: null,
+            ...SERIALIZED_EVENT_TIMES,
+            templateId: null,
+            templateSlotAt: null,
+            ...SERIALIZED_TIMESTAMPS,
+            tags: [],
+          },
+          {
+            id: 'event-gym',
+            userId,
+            title: 'Gym',
+            description: 'Legs.',
+            ...SERIALIZED_EVENT_TIMES,
+            templateId: 'template-gym',
+            templateSlotAt: SERIALIZED_EVENT_TIMES.startsAt,
+            ...SERIALIZED_TIMESTAMPS,
+            tags: ['work'],
+          },
+        ],
         tags: [
           {
             id: 'tag-home',

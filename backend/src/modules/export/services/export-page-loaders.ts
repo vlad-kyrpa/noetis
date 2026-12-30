@@ -1,6 +1,18 @@
 import { eq, inArray } from 'drizzle-orm';
-import { expenses, notes, tags, tasks, viewTags, views } from '../../../database/schema';
+import {
+  eventTags,
+  eventTemplateTags,
+  eventTemplates,
+  events,
+  expenses,
+  notes,
+  tags,
+  tasks,
+  viewTags,
+  views,
+} from '../../../database/schema';
 import { groupValuesByOwner, readOwnedValues } from '../../common/utils/owned-values';
+import type { EventExportRecord, EventTemplateExportRecord } from '../../events/types';
 import { attachExpenseTags } from '../../expenses/services/attach-expense-tags';
 import type { ExpenseRecord } from '../../expenses/types';
 import { attachNoteRelations } from '../../notes/services/attach-note-relations';
@@ -113,6 +125,85 @@ const loadTagsPage: ExportPageLoader<Tag> = async ({ database, userId, cursor })
   return { records: tagRows, nextCursor: resolveNextCursor(tagRows) };
 };
 
+/** Exports events with their tag labels in two queries per page. */
+const loadEventsPage: ExportPageLoader<EventExportRecord> = async ({
+  database,
+  userId,
+  cursor,
+}) => {
+  const eventRows = await database
+    .select()
+    .from(events)
+    .where(
+      createPageCondition({ idColumn: events.id, userIdColumn: events.userId, userId, cursor }),
+    )
+    .orderBy(events.id)
+    .limit(EXPORT_PAGE_SIZE);
+  if (eventRows.length === 0) return EMPTY_EXPORT_PAGE;
+
+  const tagLabels = await database
+    .select({ ownerId: eventTags.eventId, value: tags.label })
+    .from(eventTags)
+    .innerJoin(tags, eq(eventTags.tagId, tags.id))
+    .where(
+      inArray(
+        eventTags.eventId,
+        eventRows.map((event) => event.id),
+      ),
+    );
+  const tagsByEvent = groupValuesByOwner(tagLabels);
+
+  return {
+    records: eventRows.map((event) => ({
+      ...event,
+      tags: readOwnedValues({ valuesByOwner: tagsByEvent, ownerId: event.id }),
+    })),
+    nextCursor: resolveNextCursor(eventRows),
+  };
+};
+
+/** Exports repeat rules with their tag labels in two queries per page. */
+const loadEventTemplatesPage: ExportPageLoader<EventTemplateExportRecord> = async ({
+  database,
+  userId,
+  cursor,
+}) => {
+  const templateRows = await database
+    .select()
+    .from(eventTemplates)
+    .where(
+      createPageCondition({
+        idColumn: eventTemplates.id,
+        userIdColumn: eventTemplates.userId,
+        userId,
+        cursor,
+      }),
+    )
+    .orderBy(eventTemplates.id)
+    .limit(EXPORT_PAGE_SIZE);
+  if (templateRows.length === 0) return EMPTY_EXPORT_PAGE;
+
+  const tagLabels = await database
+    .select({ ownerId: eventTemplateTags.templateId, value: tags.label })
+    .from(eventTemplateTags)
+    .innerJoin(tags, eq(eventTemplateTags.tagId, tags.id))
+    .where(
+      inArray(
+        eventTemplateTags.templateId,
+        templateRows.map((template) => template.id),
+      ),
+    );
+  const tagsByTemplate = groupValuesByOwner(tagLabels);
+
+  return {
+    records: templateRows.map((template) => ({
+      ...template,
+      tags: readOwnedValues({ valuesByOwner: tagsByTemplate, ownerId: template.id }),
+    })),
+    nextCursor: resolveNextCursor(templateRows),
+  };
+};
+
 /** Selects the page loader for each collection; the record type forces every one to exist. */
 export const EXPORT_COLLECTION_TO_PAGE_LOADER: ExportPageLoaders = {
   [ExportCollection.Notes]: loadNotesPage,
@@ -120,4 +211,6 @@ export const EXPORT_COLLECTION_TO_PAGE_LOADER: ExportPageLoaders = {
   [ExportCollection.Expenses]: loadExpensesPage,
   [ExportCollection.Views]: loadViewsPage,
   [ExportCollection.Tags]: loadTagsPage,
+  [ExportCollection.Events]: loadEventsPage,
+  [ExportCollection.EventTemplates]: loadEventTemplatesPage,
 };

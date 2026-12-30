@@ -1,4 +1,5 @@
 import type { Database } from '../Database';
+import type { EventExportRecord, EventTemplateExportRecord } from '../events/types';
 import type { ExpenseRecord } from '../expenses/types';
 import type { Note } from '../notes/types';
 import type { Tag } from '../tags/types';
@@ -15,6 +16,8 @@ export const ExportCollection = {
   Expenses: 'expenses',
   Views: 'views',
   Tags: 'tags',
+  Events: 'events',
+  EventTemplates: 'eventTemplates',
 } as const;
 /** One exportable collection name. */
 export type ExportCollection = (typeof ExportCollection)[keyof typeof ExportCollection];
@@ -26,6 +29,8 @@ export interface ExportRecordByCollection {
   readonly [ExportCollection.Expenses]: ExpenseRecord;
   readonly [ExportCollection.Views]: View;
   readonly [ExportCollection.Tags]: Tag;
+  readonly [ExportCollection.Events]: EventExportRecord;
+  readonly [ExportCollection.EventTemplates]: EventTemplateExportRecord;
 }
 
 /** One bounded slice of a collection; a `null` cursor means the collection is complete. */
