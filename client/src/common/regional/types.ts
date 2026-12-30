@@ -123,3 +123,18 @@ export interface ZonedInstantParams {
   readonly date: IsoDate;
   readonly timeZone: string;
 }
+
+export interface LocalDateTime {
+  readonly date: IsoDate;
+  // Wall-clock time as `HH:mm`, the value of a time input.
+  readonly time: string;
+}
+
+export interface ResolveZonedInstantParams extends ZonedInstantParams {
+  readonly time: string;
+}
+
+export interface ReadZonedDateTimeParams {
+  readonly instant: Date;
+  readonly timeZone: string;
+}
