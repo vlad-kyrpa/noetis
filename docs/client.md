@@ -33,7 +33,7 @@ API paths stay relative to `/api`. The Cloudflare Worker serves both the SPA and
   - A network or 5xx failure keeps the tokens, so going offline never logs the user out.
   - A `404` from `GET /api/auth/me` means the account no longer exists (e.g. after a database reset). The provider calls `logout()`, which clears the tokens and sends the user to `/login`.
 - `AuthProvider` / `useAuth()` adapt the session to React. They expose `status` (`AuthStatus`), `user`, `login`, `logout`, `register` and `retry`. `user` only ever holds data verified by `GET /api/auth/me`.
-- Wrap protected routes in `RequireAuth`. It renders its children (the nested route by default) once authenticated. It redirects to `/login` (remembering the original URL) when the status becomes `Unauthenticated`, including after a mid-session refresh failure. Wrap `/login` and `/register` in `RedirectIfAuthenticated`.
+- Wrap protected routes in `RequireAuth`. It renders its children (the nested route by default) once authenticated. It redirects to `/login` (remembering the original URL) when the status becomes `Unauthenticated`, including after a mid-session refresh failure. Wrap `/login` and `/register` in `RedirectIfAuthenticated`. A successful registration opens `/login`.
 
 ## Backend clients
 
