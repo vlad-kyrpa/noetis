@@ -16,6 +16,7 @@ import { useAuth } from '../../modules/auth/context/useAuth';
 import { createRecordsExport } from '../../modules/export/create-records-export';
 import { downloadRecordsExport } from '../../modules/export/download-records-export';
 import { exportClientModule } from '../../modules/export/export-client';
+import { TimeZoneForm } from '../../modules/preferences/components/TimeZoneForm';
 
 // Shows who is signed in and lets them end the session; the route guard handles the redirect.
 export function MenuPage(): ReactElement {
@@ -50,6 +51,7 @@ export function MenuPage(): ReactElement {
           <Text tone={TextTone.Muted}>
             signed in as <strong>{user?.username}</strong>
           </Text>
+          <TimeZoneForm />
           <Button disabled={isExporting} onClick={() => void exportRecords()}>
             {isExporting ? 'Preparing export…' : 'Export all data (.json)'}
           </Button>
