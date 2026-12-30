@@ -56,6 +56,7 @@ export const listTemplateSlots = ({
   return Array.from({ length: highestSlotCount }, (_, index) =>
     EVENT_FREQUENCY_TO_SLOT[frequency]({ seriesStartsAt: startsAt, index }),
   ).filter(
-    (slot): slot is Date => slot !== null && slot.getTime() >= from.getTime() && slot.getTime() < end,
+    (slot): slot is Date =>
+      slot !== null && slot.getTime() >= from.getTime() && slot.getTime() < end,
   );
 };

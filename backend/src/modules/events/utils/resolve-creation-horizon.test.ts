@@ -6,8 +6,14 @@ const NOW = new Date('2026-06-15T12:00:00.000Z');
 
 describe('when choosing how far events are created', () => {
   const cases = new Map([
-    ['stops at a range end inside two years', ['2028-06-15T11:59:59.999Z', '2028-06-15T11:59:59.999Z']],
-    ['allows a range end exactly two years ahead', ['2028-06-15T12:00:00.000Z', '2028-06-15T12:00:00.000Z']],
+    [
+      'stops at a range end inside two years',
+      ['2028-06-15T11:59:59.999Z', '2028-06-15T11:59:59.999Z'],
+    ],
+    [
+      'allows a range end exactly two years ahead',
+      ['2028-06-15T12:00:00.000Z', '2028-06-15T12:00:00.000Z'],
+    ],
     ['stops two years ahead of today', ['2028-06-15T12:00:00.001Z', '2028-06-15T12:00:00.000Z']],
   ]);
 

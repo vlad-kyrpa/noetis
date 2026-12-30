@@ -60,6 +60,9 @@ export interface EventInput extends EventDetails {
   readonly repeat: EventRepeat | null;
 }
 
+/** An event input that is known to repeat. */
+export type SeriesInput = EventInput & { readonly repeat: EventRepeat };
+
 /** Defines an edit; only a change of later days can touch the repeat rule. */
 export type EventChange =
   | { readonly scope: typeof EventScope.One; readonly event: EventDetails }

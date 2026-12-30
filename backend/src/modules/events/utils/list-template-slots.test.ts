@@ -14,7 +14,13 @@ interface SlotCase {
 }
 
 /** Lists a case's slots as ISO instants, so a failure shows readable dates. */
-const listSlotTexts = ({ frequency, startsAt, repeatUntil, from, to }: SlotCase): readonly string[] =>
+const listSlotTexts = ({
+  frequency,
+  startsAt,
+  repeatUntil,
+  from,
+  to,
+}: SlotCase): readonly string[] =>
   listTemplateSlots({
     template: {
       frequency,
