@@ -100,27 +100,6 @@ export type ExpenseViewSelection =
   | { readonly kind: ExpenseSelectionKind.All }
   | { readonly kind: ExpenseSelectionKind.Custom; readonly viewId: ViewId };
 
-// Wording and arithmetic of one period kind, so headers and steps are looked up by key.
-export interface ExpensePeriodDefinition {
-  readonly nextLabel: string;
-  readonly previousLabel: string;
-  // The first day of the period containing `date`.
-  readonly snap: (params: SnapPeriodParams) => IsoDate;
-  // The first day of the period `steps` periods after the one starting at `anchor`.
-  readonly step: (params: StepPeriodParams) => IsoDate;
-  readonly titleFormat: Intl.DateTimeFormatOptions;
-}
-
-export interface SnapPeriodParams {
-  readonly date: IsoDate;
-  readonly firstDayOfWeek: Weekday;
-}
-
-export interface StepPeriodParams {
-  readonly anchor: IsoDate;
-  readonly steps: number;
-}
-
 export interface ResolveExpenseSelectionParams {
   readonly dateParam: string | null;
   readonly firstDayOfWeek: Weekday;

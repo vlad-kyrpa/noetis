@@ -26,6 +26,7 @@ export const createResponseCache = ({
     [CacheKey.Notes]: createCacheBucket(),
     [CacheKey.Expenses]: createCacheBucket(),
     [CacheKey.Views]: createCacheBucket(),
+    [CacheKey.Events]: createCacheBucket(),
     [CacheKey.Preferences]: createCacheBucket(),
   };
 

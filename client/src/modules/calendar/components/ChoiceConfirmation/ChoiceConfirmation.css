@@ -1,0 +1,4 @@
+/* Sets the question apart from the fields it is about. */
+.choice-confirmation {
+  border-block-start: var(--border-width) solid var(--color-border);
+}

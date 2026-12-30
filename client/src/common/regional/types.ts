@@ -98,7 +98,47 @@ export interface AddYearsParams {
   readonly years: number;
 }
 
+// Wording and arithmetic of one period kind, so headers and steps are looked up by key.
+export interface CalendarPeriodDefinition {
+  readonly nextLabel: string;
+  readonly previousLabel: string;
+  // The first day of the period containing `date`.
+  readonly snap: (params: SnapPeriodParams) => IsoDate;
+  // The first day of the period `steps` periods after the one starting at `anchor`.
+  readonly step: (params: StepPeriodParams) => IsoDate;
+  readonly titleFormat: Intl.DateTimeFormatOptions;
+}
+
+// A day whose period is wanted.
+export interface SnapPeriodParams {
+  readonly date: IsoDate;
+  readonly firstDayOfWeek: Weekday;
+}
+
+// A period and how far to move from it.
+export interface StepPeriodParams {
+  readonly anchor: IsoDate;
+  readonly steps: number;
+}
+
 export interface ZonedInstantParams {
   readonly date: IsoDate;
+  readonly timeZone: string;
+}
+
+// A wall-clock reading, the values of a date and a time input.
+export interface LocalDateTime {
+  readonly date: IsoDate;
+  readonly time: string;
+}
+
+// A local date and time to turn into an instant.
+export interface ResolveZonedInstantParams extends ZonedInstantParams {
+  readonly time: string;
+}
+
+// An instant to show in a time zone.
+export interface ReadZonedDateTimeParams {
+  readonly instant: Date;
   readonly timeZone: string;
 }

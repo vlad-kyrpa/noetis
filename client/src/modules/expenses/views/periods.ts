@@ -1,20 +1,18 @@
 import {
   addDays,
-  addMonths,
   addYears,
   parseIsoDate,
-  startOfMonth,
   startOfYear,
   toUtcMidnight,
 } from '../../../common/regional/iso-date';
-import { DAYS_IN_WEEK, startOfWeek } from '../../../common/regional/weeks';
+import { MONTH_PERIOD_DEFINITION, WEEK_PERIOD_DEFINITION } from '../../../common/regional/periods';
+import type { CalendarPeriodDefinition } from '../../../common/regional/types';
 import { startOfZonedDay } from '../../../common/regional/zoned-time';
 import type { BuiltInViewLink } from '../../views/types';
 import { ExpenseBuiltInViewId, ExpenseSelectionKind } from '../types';
 import type {
   ExpenseListQuery,
   ExpenseBuiltInViewDefinition,
-  ExpensePeriodDefinition,
   ExpensePeriodQueryParams,
   ExpensePeriodSelection,
   ExpensePeriodViewId,
@@ -46,7 +44,7 @@ export const ALL_EXPENSES_LABEL = EXPENSE_BUILT_IN_VIEWS[ExpenseBuiltInViewId.Al
 
 // Every built-in period: how ◀ / ▶ move and how its title reads.
 export const EXPENSE_PERIOD_DEFINITIONS: Readonly<
-  Record<ExpensePeriodViewId, ExpensePeriodDefinition>
+  Record<ExpensePeriodViewId, CalendarPeriodDefinition>
 > = {
   [ExpenseBuiltInViewId.Day]: {
     nextLabel: 'Next day',
@@ -55,20 +53,8 @@ export const EXPENSE_PERIOD_DEFINITIONS: Readonly<
     step: ({ anchor, steps }) => addDays({ date: anchor, days: steps }),
     titleFormat: { day: 'numeric', month: 'short', weekday: 'long', year: 'numeric' },
   },
-  [ExpenseBuiltInViewId.Week]: {
-    nextLabel: 'Next week',
-    previousLabel: 'Previous week',
-    snap: ({ date, firstDayOfWeek }) => startOfWeek({ date, firstDayOfWeek }),
-    step: ({ anchor, steps }) => addDays({ date: anchor, days: steps * DAYS_IN_WEEK }),
-    titleFormat: { day: 'numeric', month: 'short', year: 'numeric' },
-  },
-  [ExpenseBuiltInViewId.Month]: {
-    nextLabel: 'Next month',
-    previousLabel: 'Previous month',
-    snap: ({ date }) => startOfMonth(date),
-    step: ({ anchor, steps }) => addMonths({ date: anchor, months: steps }),
-    titleFormat: { month: 'long', year: 'numeric' },
-  },
+  [ExpenseBuiltInViewId.Week]: WEEK_PERIOD_DEFINITION,
+  [ExpenseBuiltInViewId.Month]: MONTH_PERIOD_DEFINITION,
   [ExpenseBuiltInViewId.Year]: {
     nextLabel: 'Next year',
     previousLabel: 'Previous year',

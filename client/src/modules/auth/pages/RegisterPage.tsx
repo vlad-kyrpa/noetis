@@ -16,7 +16,7 @@ import {
   Tone,
 } from 'myralios-ui';
 import type { FormEvent, ReactElement } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Navigate, Link as RouterLink } from 'react-router-dom';
 import { routes } from '../../../routes';
 import { RegisterFormState, useRegisterForm } from '../hooks/useRegisterForm';
 
@@ -31,7 +31,7 @@ const submitRegisterForm = ({ event, submit }: SubmitRegisterFormParams): void =
   void submit();
 };
 
-// Provides the entry route for users creating a new account.
+// Provides the entry route for users creating a new account, who then log in with it.
 export function RegisterPage(): ReactElement {
   const {
     email,
@@ -45,7 +45,12 @@ export function RegisterPage(): ReactElement {
     username,
   } = useRegisterForm();
   const isSubmitting = state === RegisterFormState.Loading;
+  const isRegistered = state === RegisterFormState.Success;
   const submitLabel = isSubmitting ? 'Registering…' : 'Register';
+
+  if (isRegistered) {
+    return <Navigate replace to={routes.login} />;
+  }
 
   return (
     <Container aria-labelledby="register-title" as="section" py={Space.S7} size={ContainerSize.Sm}>

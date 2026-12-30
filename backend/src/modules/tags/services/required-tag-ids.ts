@@ -33,7 +33,7 @@ const findViewTagIds = async (params: {
 };
 
 /** Resolves full, lower-cased labels to owned tag ids; fails if any label is unknown. */
-const findLabelTagIds = async (params: {
+export const findLabelTagIds = async (params: {
   readonly database: Database;
   readonly userId: string;
   readonly labels: readonly string[] | undefined;

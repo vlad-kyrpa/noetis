@@ -33,7 +33,7 @@ API paths stay relative to `/api`. The Cloudflare Worker serves both the SPA and
   - A network or 5xx failure keeps the tokens, so going offline never logs the user out.
   - A `404` from `GET /api/auth/me` means the account no longer exists (e.g. after a database reset). The provider calls `logout()`, which clears the tokens and sends the user to `/login`.
 - `AuthProvider` / `useAuth()` adapt the session to React. They expose `status` (`AuthStatus`), `user`, `login`, `logout`, `register` and `retry`. `user` only ever holds data verified by `GET /api/auth/me`.
-- Wrap protected routes in `RequireAuth`. It renders its children (the nested route by default) once authenticated. It redirects to `/login` (remembering the original URL) when the status becomes `Unauthenticated`, including after a mid-session refresh failure. Wrap `/login` and `/register` in `RedirectIfAuthenticated`.
+- Wrap protected routes in `RequireAuth`. It renders its children (the nested route by default) once authenticated. It redirects to `/login` (remembering the original URL) when the status becomes `Unauthenticated`, including after a mid-session refresh failure. Wrap `/login` and `/register` in `RedirectIfAuthenticated`. A successful registration opens `/login`.
 
 ## Backend clients
 
@@ -85,6 +85,7 @@ The task, note and expense lists answer `{ records, nextCursor }` in pages of 50
   - `firstDayOfWeek` comes from `Intl.Locale` week info and falls back to **Monday** where the engine has none (Firefox).
 - `clock.today()` is the calendar date in `timeZone`; it is the only code that reads the system time.
 - Dates are `IsoDate` (`YYYY-MM-DD`, branded, created only by `parseIsoDate`). Day math (`addDays`, `startOfWeek`) runs in UTC so DST never skips or repeats a day. Format them with `timeZone: 'UTC'`.
+- `zoned-time.ts` converts between instants and local date and time; [calendar.md](calendar.md#time) describes skipped and repeated local times.
 - Consumers never read preferences: `PreferencesProvider` supplies a second `RegionalProvider` that overrides the outer one.
 
 ## Preferences
@@ -154,6 +155,14 @@ Notes mirror the tasks area without periods. The pieces both areas use live outs
 - **Create note** (`/notes/new`). Opened by + from any note list with the list URL as `returnTo`; a saved view prefills its tags. A created note opens right away (replacing the form in history) and its back link returns to that list; cancel returns there too.
 - **Note** (`/notes/:noteId`). Rows link here with the list URL as `returnTo`. The same `NoteForm` in edit mode: Save is disabled until a field differs from the saved note, and a save swaps in the returned note (the editor is keyed on `updatedAt`). Links to tasks and notes are not shown but are kept on save.
 
+## Calendar area
+
+`/calendar/week` and `/calendar/month` list events by day; `/calendar` opens the week. The URL
+holds the date and tags. See [calendar.md](calendar.md).
+
+- The week and month period definitions are shared with Expenses
+  (`common/regional/periods.ts`).
+
 ## Context add button (route tree)
 
 What + does is resolved from the URL by a route tree, not a flat map per area.
@@ -164,6 +173,7 @@ What + does is resolved from the URL by a route tree, not a flat map per area.
   - A node matches its pattern as a prefix. Children are tried in order, so put static segments (`views/new`) before params (`views/:viewId`).
 - `app/add-action-tree.ts` holds `ADD_ACTION_TREES: Record<AppArea, RouteTreeNode<ContextAddAction | null>>`, so every area must decide what + means. `App.tsx` passes it to `Layout`, and common code never imports feature modules.
   - Tasks: `/tasks` and `/tasks/views/new` mean "create view". `/tasks/views/:viewId` (Day, Week, All, saved), `/tasks/search` and `/tasks/new` mean "create task".
+  - Calendar: every page means "create event".
   - Notes: the same split. `/notes` and `/notes/views/new` mean "create view"; any open view, `/notes/search`, `/notes/new` and an open note mean "create note".
   - `null` hides the button. `route: null` only logs, for areas whose flow does not exist yet.
 - The button navigates with `{ returnTo }` state (`common/navigation/return-to.ts`). `readReturnTo` only accepts same-app paths.
