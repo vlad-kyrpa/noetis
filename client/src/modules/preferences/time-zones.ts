@@ -1,10 +1,9 @@
 import type { ListTimeZoneOptionsParams } from './types';
 
-// Zone names start with a letter; newer engines also accept offsets such as `+02:00`, which
-// the backend refuses.
 const ZONE_NAME_PATTERN = /^[A-Za-z]/;
 
 // Tells whether this browser can format dates in the zone; formatting an unknown one throws.
+// Offsets such as `+02:00` are refused, as the backend does.
 export const isKnownTimeZone = (timeZone: string): boolean => {
   if (!ZONE_NAME_PATTERN.test(timeZone)) {
     return false;

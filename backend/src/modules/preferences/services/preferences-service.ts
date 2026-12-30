@@ -7,12 +7,14 @@ import {
   serializePreferences,
 } from './preferences-settings';
 
-/** Builds the Preferences service for one user on top of the D1 database abstraction. */
+/**
+ * Builds the Preferences service for one user on top of the D1 database abstraction. A read inserts
+ * or ignores before selecting, so parallel first fetches agree on one row.
+ */
 export const preferencesServiceFactory = ({
   database,
   userId,
 }: PreferencesServiceDependencies): PreferencesService => ({
-  // Insert-or-ignore before selecting, so parallel first fetches agree on one row.
   getOrCreate: async (browserTimeZone) => {
     const timeZone = resolveInitialTimeZone(browserTimeZone);
     await database

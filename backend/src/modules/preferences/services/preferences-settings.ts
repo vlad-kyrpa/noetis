@@ -3,12 +3,13 @@ import { failure, success, type Result } from '../../common/utils/result';
 import type { UserPreferences } from '../types';
 
 const FALLBACK_TIME_ZONE = 'UTC';
-// Zone names start with a letter; newer runtimes also accept offsets such as `+02:00`, which
-// older browsers cannot format.
 const ZONE_NAME_PATTERN = /^[A-Za-z]/;
 const INVALID_STORED_PREFERENCES_MESSAGE = 'Stored preferences are invalid';
 
-/** Tells whether the runtime can place an instant in the named time zone. */
+/**
+ * Tells whether the runtime can place an instant in the named time zone. Offsets such as `+02:00`
+ * are refused, because older browsers cannot format them.
+ */
 export const isKnownTimeZone = (timeZone: string): boolean => {
   if (!ZONE_NAME_PATTERN.test(timeZone)) {
     return false;

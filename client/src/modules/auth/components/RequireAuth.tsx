@@ -6,9 +6,9 @@ import { useAuth } from '../context/useAuth';
 import { createRedirectState } from './redirect-target';
 import { SessionPending, SessionUnavailable } from './SessionNotice';
 
-// Lets the route table wrap the guarded routes in providers that need a signed-in user.
+// Lets the route table wrap the guarded routes in providers that need a signed-in user; without
+// children the nested route is shown.
 interface RequireAuthProps {
-  // What signed-in users get; the nested route by default.
   readonly children?: ReactNode;
 }
 
