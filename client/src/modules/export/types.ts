@@ -7,6 +7,8 @@ export enum ExportCollection {
   Expenses = 'expenses',
   Views = 'views',
   Tags = 'tags',
+  Events = 'events',
+  EventTemplates = 'eventTemplates',
 }
 
 // One bounded slice of a collection; a `null` cursor means the collection is complete.

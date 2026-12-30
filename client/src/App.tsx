@@ -17,6 +17,7 @@ import { RegionalProvider } from './common/regional/RegionalProvider';
 import { RedirectIfAuthenticated } from './modules/auth/components/RedirectIfAuthenticated';
 import { RequireAuth } from './modules/auth/components/RequireAuth';
 import { AuthProvider } from './modules/auth/context/AuthProvider';
+import { PreferencesProvider } from './modules/preferences/components/PreferencesProvider';
 import { LoginPage } from './modules/auth/pages/LoginPage';
 import { RegisterPage } from './modules/auth/pages/RegisterPage';
 import { CalendarPage } from './modules/calendar/pages/CalendarPage';
@@ -66,7 +67,15 @@ function App(): ReactElement {
                   <Route element={<LoginPage />} path={routes.login} />
                   <Route element={<RegisterPage />} path={routes.register} />
                 </Route>
-                <Route element={<RequireAuth />}>
+                <Route
+                  element={
+                    <RequireAuth>
+                      <PreferencesProvider browserSettings={regionalSettings}>
+                        <Outlet />
+                      </PreferencesProvider>
+                    </RequireAuth>
+                  }
+                >
                   <Route element={<HomePage />} index />
                   {/* The static `views/new` outranks `views/:viewId`. */}
                   <Route element={<TasksPage />} path={routes.tasks.root}>

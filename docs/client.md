@@ -14,7 +14,9 @@
 ```tsx
 <AuthProvider authApi={authApi} authClient={authClient} session={authSession}>
   <BackendClientProvider factory={backendClientFactory}>
-    <BrowserRouter>…</BrowserRouter>
+    <RegionalProvider clock={regionalClock} settings={regionalSettings}>
+      <BrowserRouter>…</BrowserRouter>
+    </RegionalProvider>
   </BackendClientProvider>
 </AuthProvider>
 ```
@@ -31,7 +33,7 @@ API paths stay relative to `/api`. The Cloudflare Worker serves both the SPA and
   - A network or 5xx failure keeps the tokens, so going offline never logs the user out.
   - A `404` from `GET /api/auth/me` means the account no longer exists (e.g. after a database reset). The provider calls `logout()`, which clears the tokens and sends the user to `/login`.
 - `AuthProvider` / `useAuth()` adapt the session to React. They expose `status` (`AuthStatus`), `user`, `login`, `logout`, `register` and `retry`. `user` only ever holds data verified by `GET /api/auth/me`.
-- Wrap protected routes in `RequireAuth`. It redirects to `/login` (remembering the original URL) when the status becomes `Unauthenticated`, including after a mid-session refresh failure. Wrap `/login` and `/register` in `RedirectIfAuthenticated`.
+- Wrap protected routes in `RequireAuth`. It renders its children (the nested route by default) once authenticated. It redirects to `/login` (remembering the original URL) when the status becomes `Unauthenticated`, including after a mid-session refresh failure. Wrap `/login` and `/register` in `RedirectIfAuthenticated`.
 
 ## Backend clients
 
@@ -79,12 +81,22 @@ The task, note and expense lists answer `{ records, nextCursor }` in pages of 50
 ## Regional settings
 
 - `RegionalSettings { locale, timeZone, firstDayOfWeek }` is read once at the composition root and provided by `RegionalProvider`; consumers call `useRegional()` for `{ settings, clock }`.
-  - `locale` is `navigator.language`, `timeZone` is the resolved `Intl` time zone.
+  - `locale` is `navigator.language`, `timeZone` is the resolved `Intl` time zone. Signed in, the user's saved time zone replaces it (see Preferences).
   - `firstDayOfWeek` comes from `Intl.Locale` week info and falls back to **Monday** where the engine has none (Firefox).
 - `clock.today()` is the calendar date in `timeZone`; it is the only code that reads the system time.
 - Dates are `IsoDate` (`YYYY-MM-DD`, branded, created only by `parseIsoDate`). Day math (`addDays`, `startOfWeek`) runs in UTC so DST never skips or repeats a day. Format them with `timeZone: 'UTC'`.
 - `zoned-time.ts` converts between instants and local date and time; [calendar.md](calendar.md#time) describes skipped and repeated local times.
-- A user-settings override can later replace the provider value without touching consumers.
+- Consumers never read preferences: `PreferencesProvider` supplies a second `RegionalProvider` that overrides the outer one.
+
+## Preferences
+
+`modules/preferences` holds the signed-in user's settings; see [preferences.md](preferences.md) for the API.
+
+- `PreferencesProvider` is mounted in `App.tsx` as a child of `RequireAuth`, so it exists only while someone is signed in. Signing out unmounts it, and the next user's zone is loaded from scratch.
+- It shows "Loading preferences…" until the first answer. `resolvePreferencesView` then picks the zone: the last saved one, else the loaded one. A failed load, or a zone this browser does not know, leaves the browser zone.
+- `usePreferences()` exposes `timeZone`, `saveTimeZone` and `hasLoadFailed`. A successful save changes the regional settings at once, without a reload.
+- `TimeZoneForm` (Menu page) lists `Intl.supportedValuesOf('timeZone')` plus the zone in use. Save is offered for a changed zone, or when loading failed.
+- The read is cached under `CacheKey.Preferences`. A save clears it, and so does every session change.
 
 ## Search (reusable)
 

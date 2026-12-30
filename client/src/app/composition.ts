@@ -63,8 +63,8 @@ export const authClient = createModuleClient({
   module: authClientModule,
 });
 
-// Browser locale, time zone and week start, read once. A user-settings override can replace
-// these later without touching any consumer.
+// Browser locale, time zone and week start, read once. Signed-in pages replace the time zone
+// with the user's saved one through `PreferencesProvider`.
 export const regionalSettings = resolveRegionalSettings(readBrowserRegionalEnvironment());
 
 export const regionalClock = createRegionalClock(regionalSettings);

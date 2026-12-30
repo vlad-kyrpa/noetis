@@ -27,6 +27,7 @@ export const createResponseCache = ({
     [CacheKey.Expenses]: createCacheBucket(),
     [CacheKey.Views]: createCacheBucket(),
     [CacheKey.Events]: createCacheBucket(),
+    [CacheKey.Preferences]: createCacheBucket(),
   };
 
   // Tells whether an entry has outlived its lifetime.

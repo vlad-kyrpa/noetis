@@ -12,6 +12,7 @@ export enum CacheKey {
   Expenses = 'expenses',
   Views = 'views',
   Events = 'events',
+  Preferences = 'preferences',
 }
 
 export interface HttpRequestParams {

@@ -55,6 +55,8 @@ const createExportedCollections = (fetched: FetchedCollections): ExportedCollect
   [ExportCollection.Expenses]: fetched.get(ExportCollection.Expenses) ?? NO_RECORDS,
   [ExportCollection.Views]: fetched.get(ExportCollection.Views) ?? NO_RECORDS,
   [ExportCollection.Tags]: fetched.get(ExportCollection.Tags) ?? NO_RECORDS,
+  [ExportCollection.Events]: fetched.get(ExportCollection.Events) ?? NO_RECORDS,
+  [ExportCollection.EventTemplates]: fetched.get(ExportCollection.EventTemplates) ?? NO_RECORDS,
 });
 
 // Builds a backup only after every collection has been fetched, so a partial file is never saved.

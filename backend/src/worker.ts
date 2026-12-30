@@ -9,6 +9,7 @@ import { registerTaskRoutes } from './modules/tasks/controller';
 import { registerUserRoutes } from './modules/user/controller';
 import { registerViewRoutes } from './modules/views/controller';
 import { registerExportRoutes } from './modules/export/controller';
+import { registerPreferenceRoutes } from './modules/preferences/controller';
 
 /** Hosts the HTTP API in Cloudflare's serverless runtime. */
 const app = new Hono<ApiEnvironment>();
@@ -23,5 +24,6 @@ registerExpensesRoutes(dependencies);
 registerViewRoutes(dependencies);
 registerExportRoutes(dependencies);
 registerUserRoutes(dependencies);
+registerPreferenceRoutes(dependencies);
 
 export default app;
