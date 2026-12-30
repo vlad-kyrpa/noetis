@@ -1,4 +1,4 @@
-import { ListTodo, NotebookPen, WalletCards } from 'lucide-react';
+import { CalendarDays, ListTodo, NotebookPen, WalletCards } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button, ButtonVariant, Icon, Size } from 'myralios-ui';
 import type { ReactElement } from 'react';
@@ -18,10 +18,11 @@ const HOME_ACTIONS: readonly HomeAction[] = [
   { icon: NotebookPen, label: 'New note', route: routes.notes.create },
   { icon: ListTodo, label: 'New task', route: routes.tasks.create },
   { icon: WalletCards, label: 'New expense', route: routes.expenses.create },
+  { icon: CalendarDays, label: 'New event', route: routes.calendar.create },
 ];
 
 /**
- * The landing page: three outlined squares stacked in the middle, one per area, each opening the
+ * The landing page: a centred two-by-two grid of outlined squares, one per area, each opening the
  * form that starts a new record there.
  */
 export function HomePage(): ReactElement {

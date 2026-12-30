@@ -8,15 +8,15 @@
   min-height: var(--home-available-height);
 }
 
-/* Three equal squares stacked vertically; on short screens they shrink so all three still fit. */
+/* Four equal squares, two per row; they shrink on short or narrow screens so all four still fit. */
 .home-tiles {
   --home-fitted-tile-size: min(
     var(--home-tile-size),
-    calc((var(--home-available-height) - var(--home-tile-gap) * 2) / 3)
+    calc((var(--home-available-height) - var(--home-tile-gap)) / 2)
   );
 
   display: grid;
-  grid-template-columns: var(--home-fitted-tile-size);
+  grid-template-columns: repeat(2, minmax(0, var(--home-fitted-tile-size)));
   gap: var(--home-tile-gap);
 }
 

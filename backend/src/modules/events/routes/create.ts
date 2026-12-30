@@ -36,5 +36,8 @@ export const createEventHandler = (
       userId: context.get('authPrincipal').userId,
       now: new Date(),
     });
-    return context.json(success(await service.create(context.validatedReq.body)), HTTP_CREATED);
+
+    const result = success(await service.create(context.validatedReq.body));
+
+    return context.json(result, HTTP_CREATED);
   });
