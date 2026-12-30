@@ -23,6 +23,8 @@ const SCRIPTED_PAGES: ScriptedPages = {
   [ExportCollection.Expenses]: [[{ id: 'expense-1', amount: -2500 }]],
   [ExportCollection.Views]: [[]],
   [ExportCollection.Tags]: [[{ id: 'tag-1', label: 'work' }]],
+  [ExportCollection.Events]: [[{ id: 'event-1' }], [{ id: 'event-2' }]],
+  [ExportCollection.EventTemplates]: [[{ id: 'template-1' }]],
 };
 
 interface FakeExportClient {
@@ -72,6 +74,9 @@ const ALL_REQUESTED_PAGES: readonly ListExportPageParams[] = [
   { collection: ExportCollection.Expenses, cursor: undefined },
   { collection: ExportCollection.Views, cursor: undefined },
   { collection: ExportCollection.Tags, cursor: undefined },
+  { collection: ExportCollection.Events, cursor: undefined },
+  { collection: ExportCollection.Events, cursor: '1' },
+  { collection: ExportCollection.EventTemplates, cursor: undefined },
 ];
 
 const FIRST_PAGE_INDEX = 0;
@@ -100,6 +105,8 @@ test('createRecordsExport joins the pages of every collection and keeps records 
       expenses: SCRIPTED_PAGES.expenses.flat(),
       views: [],
       tags: SCRIPTED_PAGES.tags.flat(),
+      events: SCRIPTED_PAGES.events.flat(),
+      eventTemplates: SCRIPTED_PAGES.eventTemplates.flat(),
     }),
   );
   assert.ok(exportResult.ok);
