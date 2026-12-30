@@ -95,16 +95,11 @@ const toDraftInstant = ({ date, savedInstant, time, timeZone }: DraftInstantPara
   return instant?.toISOString() ?? EMPTY_FIELD;
 };
 
-// The exclusive end after the last day: blank text is endless, unreadable text stays invalid.
-const toRepeatUntil = ({ draft, savedEvent, timeZone }: ToEventInputParams): string | null => {
+// The exclusive end after the last day: blank text is endless, unreadable text stays invalid. It
+// always follows the shown day, because a moved start would gain or lose a day at the saved end.
+const toRepeatUntil = ({ draft, timeZone }: ToEventInputParams): string | null => {
   if (draft.lastDay === EMPTY_FIELD) {
     return null;
-  }
-
-  const savedUntil = savedEvent?.repeat?.until ?? null;
-
-  if (savedUntil !== null && readLastDay({ timeZone, until: savedUntil }) === draft.lastDay) {
-    return savedUntil;
   }
 
   const lastDay = parseIsoDate(draft.lastDay);

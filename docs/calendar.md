@@ -40,7 +40,9 @@ title, description, tags and one time block; there are no all-day events.
 - Daily, weekly, monthly or yearly, with an optional last day. A monthly or yearly repeat skips
   dates that do not exist.
 - The form's last day is a local day. The API's `until` is the **exclusive** instant where the
-  following local day starts.
+  following local day starts. Saving always sends the end of the day shown, also when only the
+  start time changed.
+- **This and later** ends the earlier part of a series right after its last remaining day.
 - Saving or deleting an event of a series asks **Only this day** or **This and later**. When the
   repeat rule changed, only **This and later** is offered.
 - A one-time event is saved without a question; giving it a repeat saves it as `thisAndLater`.

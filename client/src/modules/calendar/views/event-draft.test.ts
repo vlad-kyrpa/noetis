@@ -135,15 +135,22 @@ describe('when saving the event form', () => {
     assert.deepEqual([input.startsAt, input.endsAt], [event.startsAt, event.endsAt]);
   });
 
-  it('keeps an unchanged last day instant made in another time zone', () => {
-    const event = createCalendarEvent({
-      repeat: { frequency: EventFrequency.Daily, until: '2026-11-30T05:00:00.000Z' },
-    });
-    const draft = editDraft({ changes: {}, event });
-    const input = toEventInput({ draft, savedEvent: event, timeZone: TIME_ZONE });
+  for (const [name, changes] of new Map<string, Partial<EventDraft>>([
+    ['the title changes', { title: 'Renamed' }],
+    ['the start moves earlier', { startTime: '08:00' }],
+    ['the start moves later', { endTime: '23:30', startTime: '23:00' }],
+  ])) {
+    it(`repeats through the shown last day of a split series when ${name}`, () => {
+      const event = createCalendarEvent({
+        repeat: { frequency: EventFrequency.Daily, until: '2026-11-06T09:00:00.001Z' },
+      });
+      const draft = editDraft({ changes, event });
+      const input = toEventInput({ draft, savedEvent: event, timeZone: TIME_ZONE });
 
-    assert.equal(input.repeat?.until, '2026-11-30T05:00:00.000Z');
-  });
+      assert.equal(draft.lastDay, '2026-11-06');
+      assert.equal(input.repeat?.until, '2026-11-06T22:00:00.000Z');
+    });
+  }
 
   it('converts a changed start of a saved event', () => {
     const draft = editDraft({ changes: { startTime: '10:00' }, event: SERIES_EVENT });

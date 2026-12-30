@@ -380,7 +380,27 @@ describe('events API', () => {
       assert.equal(removal.status, 200);
       const relisted = await listEvents(FIRST_WEEK);
       assert.deepStrictEqual(describeDays(relisted), ['02T09:00 Standup', '03T09:00 Standup']);
-      assert.equal(relisted[0]?.repeat?.until, '2026-03-04T09:00:00.000Z');
+      assert.equal(relisted[0]?.repeat?.until, '2026-03-03T09:00:00.001Z');
+    });
+
+    it('ends a series at its last existing date when dates were skipped', async () => {
+      await createEvent({
+        startsAt: '2026-01-31T09:00:00.000Z',
+        endsAt: '2026-01-31T09:30:00.000Z',
+        repeat: { frequency: 'monthly', until: null },
+      });
+      const listed = await listEvents({
+        from: '2026-03-15T00:00:00.000Z',
+        to: '2026-04-15T00:00:00.000Z',
+      });
+
+      await removeEvent({ id: findEventOn(listed, '31').id, scope: 'thisAndLater' });
+
+      const [remaining] = await listEvents({
+        from: '2026-01-15T00:00:00.000Z',
+        to: '2026-02-15T00:00:00.000Z',
+      });
+      assert.equal(remaining?.repeat?.until, '2026-01-31T09:00:00.001Z');
     });
 
     it('removes the whole series when the day is its first', async () => {

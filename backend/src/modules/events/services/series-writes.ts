@@ -13,6 +13,9 @@ import {
   createLinkTemplateTagsStatement,
   createOneTimeEventCondition,
 } from './event-statements';
+import { listTemplateSlots } from '../utils/list-template-slots';
+
+const SMALLEST_TIME_STEP_MS = 1;
 
 /** Describes a new series and, when it replaces something, the guard of its insert. */
 interface NewSeriesParams {
@@ -98,6 +101,17 @@ export const convertToSeries = async ({
   return removedRows.length > 0;
 };
 
+/**
+ * Finds the exclusive end that keeps the days before the selected one, or `null` when none remain.
+ * It follows the last kept day directly, so clients showing the end name a day the series has.
+ */
+const resolveEarlierDaysEnd = ({ template, slotAt }: EventSeries): Date | null => {
+  const lastKeptSlot = listTemplateSlots({ template, from: template.startsAt, to: slotAt }).at(-1);
+  return lastKeptSlot === undefined
+    ? null
+    : new Date(lastKeptSlot.getTime() + SMALLEST_TIME_STEP_MS);
+};
+
 /** Describes where a series ends and what else must happen in the same transaction. */
 interface EndSeriesParams {
   readonly database: Database;
@@ -126,17 +140,18 @@ const endSeries = async ({
         createCurrentTemplateGuard({ database, template }),
       ),
     );
-  const isFirstDay = slotAt.getTime() <= template.startsAt.getTime();
-  const endStatement = isFirstDay
-    ? database
-        .delete(eventTemplates)
-        .where(currentTemplateCondition)
-        .returning({ id: eventTemplates.id })
-    : database
-        .update(eventTemplates)
-        .set({ repeatUntil: slotAt, revision: template.revision + 1, updatedAt: now })
-        .where(currentTemplateCondition)
-        .returning({ id: eventTemplates.id });
+  const earlierDaysEnd = resolveEarlierDaysEnd({ template, slotAt });
+  const endStatement =
+    earlierDaysEnd === null
+      ? database
+          .delete(eventTemplates)
+          .where(currentTemplateCondition)
+          .returning({ id: eventTemplates.id })
+      : database
+          .update(eventTemplates)
+          .set({ repeatUntil: earlierDaysEnd, revision: template.revision + 1, updatedAt: now })
+          .where(currentTemplateCondition)
+          .returning({ id: eventTemplates.id });
   const [firstStatement, ...otherStatements] = [
     ...precedingStatements,
     removeLaterStatement,
